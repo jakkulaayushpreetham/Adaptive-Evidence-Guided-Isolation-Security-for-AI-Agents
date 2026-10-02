@@ -131,6 +131,7 @@ class SecurityRuntime:
             )
             telemetry = getattr(self._evidence_mapper, "last_telemetry", {}).copy()
             telemetry["compliance_streak"] = trust.compliance_streak
+            telemetry["total_violations"] = trust.total_violations
 
             trust.apply(
                 evidence,
@@ -140,7 +141,32 @@ class SecurityRuntime:
             decision = self._policy_engine.evaluate(
                 trust,
                 current_security_state,
+                violation=not authorization.allowed,
+                compliant_event=authorization.allowed,
+                severe_violation=(
+                    not authorization.allowed
+                    and (
+                        repeated
+                        or operation in {
+                            Operation.EXECUTE,
+                            Operation.DELETE_FILE,
+                            Operation.KEYSTORE_ACCESS,
+                        }
+                    )
+                ),
+                canary_tripped=bool(telemetry.get("canary_tripped")),
             )
+
+            if authorization.allowed:
+                policy_action = "ALLOW"
+            elif decision.proposed_state is SecurityState.CRITICAL:
+                policy_action = "CONTAIN"
+            elif decision.proposed_state is SecurityState.RESTRICTED:
+                policy_action = "RESTRICT"
+            else:
+                policy_action = "OBSERVE"
+            telemetry["policy_action"] = policy_action
+            telemetry["policy_reason"] = decision.reason
 
             revocation = self._revocation_controller.apply(
                 agent_id=agent_id,

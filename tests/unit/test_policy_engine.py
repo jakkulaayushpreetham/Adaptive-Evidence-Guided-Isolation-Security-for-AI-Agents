@@ -68,6 +68,25 @@ def test_restriction_threshold_causes_restricted_state():
     assert decision.escalation
 
 
+def test_first_ordinary_violation_uses_hysteresis_without_revocation():
+    engine = AdaptivePolicyEngine()
+    trust = make_state(
+        trustworthy=0.10,
+        untrustworthy=0.70,
+        uncertainty=0.20,
+    )
+    trust.total_violations = 1
+
+    decision = engine.evaluate(
+        trust,
+        SecurityState.NORMAL,
+        violation=True,
+    )
+
+    assert decision.proposed_state is SecurityState.NORMAL
+    assert "No capability was revoked" in decision.reason
+
+
 def test_critical_distrust_causes_critical_state():
     engine = AdaptivePolicyEngine()
 

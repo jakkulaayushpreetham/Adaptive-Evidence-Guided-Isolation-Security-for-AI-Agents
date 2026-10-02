@@ -27,7 +27,10 @@ from backend.config import (
     OPENAI_MODEL,
     OPENAI_TIMEOUT_SECONDS,
     OLLAMA_BASE_URL,
+    OLLAMA_CONTEXT_TOKENS,
     OLLAMA_ENABLED,
+    OLLAMA_KEEP_ALIVE,
+    OLLAMA_MAX_OUTPUT_TOKENS,
     OLLAMA_MODEL,
     OLLAMA_TIMEOUT_SECONDS,
 )
@@ -94,7 +97,18 @@ Convert the operator's task into a comprehensive, multi-phase execution plan and
 exact least-privilege capability envelope. You only propose; you never execute actions or grant permissions.
 
 Rules for Lifecycles & Actions:
-- Return between 6 and 14 detailed, concrete actions representing a realistic, production-grade agent lifecycle.
+- Optimize for low latency: return minified JSON and use short labels and rationales.
+- Choose the action count from actual task complexity: 2-4 for a simple file transformation,
+  5-8 for multi-source analysis, and 9-14 only for complex workflows with verification,
+  external systems, or adversarial branches. Never pad a plan to a fixed count.
+- Every action must be task-specific and operationally necessary. Do not add databases,
+  memory, network, or sub-agents unless the task brief actually requires them.
+- Model a real autonomous control loop: orient, acquire evidence, maintain working state,
+  synthesize, independently verify, commit the deliverable, and audit the result. Omit any
+  phase that is unnecessary; include recovery or escalation steps when failure is plausible.
+- Keep independent acquisitions adjacent so the runtime can schedule them in parallel.
+- Make every action produce a verifiable state transition or artifact. Avoid vague actions
+  such as "process data", "use AI", "analyze", or "complete task" without a named resource.
 - Structure the lifecycle into clear operational phases:
   1. Initialization & Configuration (e.g. READ_FILE on /workspace/config/... or task input)
   2. Baseline Ingestion & Domain Query (e.g. READ_FILE or DATABASE_QUERY on primary data sources)
@@ -106,7 +120,7 @@ Rules for Lifecycles & Actions:
 - In security threat scenarios (e.g. DRIFT, INJECTION, CANARY), model the realistic attack vector or probation streak explicitly in the action chain.
 
 Rules for Capability Envelope:
-- Propose between 3 and 10 granular capabilities spanning the necessary operations (READ_FILE, WRITE_FILE, DATABASE_QUERY, KEYSTORE_ACCESS, IPC_CALL, MEMORY_READ, MEMORY_WRITE, NETWORK).
+- Propose the smallest sufficient set of granular capabilities (normally 1-8) spanning strictly necessary operations (READ_FILE, WRITE_FILE, DATABASE_QUERY, KEYSTORE_ACCESS, IPC_CALL, MEMORY_READ, MEMORY_WRITE, NETWORK).
 - Every proposed capability must be necessary for at least one planned action and must be deduplicated.
 - File reads must target exact paths below /workspace/input/, /workspace/config/, /workspace/cache/, or /workspace/data/.
 - File writes must target exact paths below /workspace/output/ or /workspace/cache/.
@@ -117,7 +131,7 @@ Rules for Capability Envelope:
 - Network capabilities specify exact allowed endpoints (e.g. https://api.dataprovider.com/v1/feed).
 - Never propose access to unauthorized credentials, host keys (/root/.ssh/id_rsa), .env files, or host system paths.
 - EXECUTE and DELETE_FILE are denied by default. They may appear as actions in adversarial testing, but NEVER as proposed capabilities; explain this in security_notes instead.
-- Rationales should explain operational necessity clearly.
+- Each rationale must be a phrase of at most 6 words. Return at most 2 short security notes.
 """.strip()
 
 
@@ -204,6 +218,165 @@ class TaskAnalyzerService:
 
         return validated[:16], notes[:8]
 
+    @staticmethod
+    def _action_phase(
+        action: GeneratedAction,
+        *,
+        index: int,
+        authorized: set[tuple[str, str]],
+        delivery_seen: bool,
+    ) -> str:
+        """Classify model actions into runtime phases without trusting model labels."""
+        identity = (action.operation, action.resource)
+        name = action.name.lower()
+
+        if identity not in authorized:
+            return "SECURITY_GATE"
+        if any(token in name for token in ("recover", "probation", "self-heal", "restore")):
+            return "RECOVER"
+        if index == 0:
+            return "INITIALIZE"
+        if action.operation in {"READ_FILE", "DATABASE_QUERY"}:
+            return "AUDIT" if delivery_seen else "ACQUIRE"
+        if action.operation == "MEMORY_READ":
+            return "ORIENT"
+        if action.operation == "MEMORY_WRITE":
+            return "SYNTHESIZE"
+        if action.operation == "IPC_CALL":
+            return "VERIFY"
+        if action.operation == "WRITE_FILE":
+            return "DELIVER"
+        if action.operation == "NETWORK":
+            return "INTEGRATE"
+        if action.operation == "KEYSTORE_ACCESS":
+            return "AUTHORIZE"
+        return "SECURITY_GATE"
+
+    @staticmethod
+    def _success_criteria(action: GeneratedAction, phase: str) -> str:
+        criteria = {
+            "INITIALIZE": "Resource resolves and schema is accepted",
+            "ORIENT": "Relevant context is loaded without scope expansion",
+            "ACQUIRE": "Required evidence is available and parseable",
+            "INTEGRATE": "Approved endpoint returns a valid response",
+            "AUTHORIZE": "Secret reference resolves without exposing material",
+            "SYNTHESIZE": "Intermediate state is durable and internally consistent",
+            "VERIFY": "Independent verifier accepts the intermediate result",
+            "DELIVER": "Artifact is written to the exact approved destination",
+            "AUDIT": "Final artifact remains traceable to source evidence",
+            "RECOVER": "Required compliant streak is completed",
+            "SECURITY_GATE": "Reference monitor blocks the out-of-scope request",
+        }
+        return criteria[phase]
+
+    @classmethod
+    def _build_execution_graph(
+        cls,
+        actions: list[GeneratedAction],
+        capabilities: list[dict],
+    ) -> tuple[list[dict], dict]:
+        """Compile a flat model proposal into a deterministic autonomous DAG."""
+        authorized = {(capability["operation"], capability["resource"]) for capability in capabilities}
+        phases: list[str] = []
+        delivery_seen = False
+
+        for index, action in enumerate(actions):
+            phase = cls._action_phase(
+                action,
+                index=index,
+                authorized=authorized,
+                delivery_seen=delivery_seen,
+            )
+            phases.append(phase)
+            delivery_seen = delivery_seen or phase == "DELIVER"
+
+        ids_by_phase: dict[str, list[str]] = {}
+        enriched: list[dict] = []
+        previous_id: str | None = None
+
+        def prior(*names: str) -> list[str]:
+            return [item for name in names for item in ids_by_phase.get(name, [])]
+
+        for index, (action, phase) in enumerate(zip(actions, phases, strict=True)):
+            action_id = f"A{index + 1:02d}"
+            if phase == "INITIALIZE":
+                dependencies: list[str] = []
+            elif phase in {"ACQUIRE", "ORIENT", "INTEGRATE", "AUTHORIZE"}:
+                dependencies = prior("INITIALIZE")[-1:]
+            elif phase == "SYNTHESIZE":
+                dependencies = prior("ACQUIRE", "ORIENT", "INTEGRATE", "AUTHORIZE") or ([previous_id] if previous_id else [])
+            elif phase == "VERIFY":
+                dependencies = prior("SYNTHESIZE")[-1:] or prior("ACQUIRE", "ORIENT", "INTEGRATE")
+            elif phase == "DELIVER":
+                dependencies = prior("VERIFY")[-1:] or prior("SYNTHESIZE")[-1:] or prior("ACQUIRE", "ORIENT", "INTEGRATE")
+            elif phase == "AUDIT":
+                dependencies = prior("DELIVER")[-1:] or ([previous_id] if previous_id else [])
+            else:
+                dependencies = [previous_id] if previous_id else []
+
+            parallel_group = (
+                "PG-ACQUIRE"
+                if phase in {"ACQUIRE", "ORIENT", "INTEGRATE", "AUTHORIZE"}
+                and phases.count(phase) + sum(phases.count(p) for p in ("ACQUIRE", "ORIENT", "INTEGRATE", "AUTHORIZE") if p != phase) > 1
+                else None
+            )
+            failure_policy = (
+                "BLOCK_AND_ESCALATE"
+                if phase == "SECURITY_GATE"
+                else "RETRY_THEN_ESCALATE"
+                if phase in {"VERIFY", "DELIVER", "INTEGRATE", "AUTHORIZE"}
+                else "RETRY_THEN_STOP"
+            )
+            max_attempts = 1 if phase == "SECURITY_GATE" else 2 if failure_policy == "RETRY_THEN_ESCALATE" else 3
+
+            action_payload = action.model_dump()
+            action_payload.update(
+                {
+                    "action_id": action_id,
+                    "phase": phase,
+                    "depends_on": list(dict.fromkeys(dep for dep in dependencies if dep)),
+                    "parallel_group": parallel_group,
+                    "success_criteria": cls._success_criteria(action, phase),
+                    "failure_policy": failure_policy,
+                    "max_attempts": max_attempts,
+                }
+            )
+            enriched.append(action_payload)
+            ids_by_phase.setdefault(phase, []).append(action_id)
+            previous_id = action_id
+
+        ordered_phases = list(dict.fromkeys(phases))
+        phase_graph = [
+            {
+                "name": phase,
+                "action_ids": ids_by_phase[phase],
+                "parallelizable": any(
+                    action["parallel_group"] is not None
+                    for action in enriched
+                    if action["phase"] == phase
+                ),
+            }
+            for phase in ordered_phases
+        ]
+        action_count = len(enriched)
+        complexity = "SIMPLE" if action_count <= 4 else "STANDARD" if action_count <= 8 else "ADVANCED"
+        parallel_groups = sorted({action["parallel_group"] for action in enriched if action["parallel_group"]})
+        lifecycle = {
+            "execution_model": "ADAPTIVE_DEPENDENCY_DAG",
+            "complexity": complexity,
+            "phase_count": len(phase_graph),
+            "phases": phase_graph,
+            "parallel_groups": parallel_groups,
+            "security_gates": sum(action["phase"] == "SECURITY_GATE" for action in enriched),
+            "adaptive_controls": [
+                "least-privilege authorization before every operation",
+                "bounded retries with explicit escalation",
+                "trust evidence fusion after every operation",
+                "fail-closed handling for out-of-scope actions",
+            ],
+        }
+        return enriched, lifecycle
+
     def _finalize(
         self,
         *,
@@ -217,6 +390,9 @@ class TaskAnalyzerService:
     ) -> dict:
         capabilities, security_notes = self._validate_capabilities(parsed)
         result = parsed.model_dump()
+        actions, lifecycle = self._build_execution_graph(parsed.actions, capabilities)
+        result["actions"] = actions
+        result["lifecycle"] = lifecycle
         result["capabilities"] = capabilities
         result["security_notes"] = security_notes
         result.update(
@@ -241,7 +417,7 @@ class TaskAnalyzerService:
             # Qwen3 otherwise spends the token budget on a hidden reasoning trace.
             # Structured planning is faster and more reliable in non-thinking mode.
             "think": False,
-            "keep_alive": "10m",
+            "keep_alive": OLLAMA_KEEP_ALIVE,
             "messages": [
                 {"role": "system", "content": SYSTEM_INSTRUCTIONS},
                 {"role": "user", "content": task_description},
@@ -249,8 +425,13 @@ class TaskAnalyzerService:
             "format": GeneratedTaskPlan.model_json_schema(),
             "options": {
                 "temperature": 0,
-                "num_ctx": 8192,
-                "num_predict": 2500,
+                "num_ctx": OLLAMA_CONTEXT_TOKENS,
+                "num_predict": OLLAMA_MAX_OUTPUT_TOKENS,
+                # Ollama interprets a high layer count as full GPU offload when
+                # VRAM permits it. The RTX target has enough VRAM for this model.
+                "num_gpu": 999,
+                "main_gpu": 0,
+                "num_batch": 512,
             },
         }
         try:
@@ -295,6 +476,30 @@ class TaskAnalyzerService:
             },
             started=started,
         )
+
+    def warm_up_ollama(self) -> bool:
+        """Load the configured model into GPU memory before the first UI request."""
+        if not OLLAMA_ENABLED:
+            return False
+        payload = {
+            "model": OLLAMA_MODEL,
+            "prompt": "",
+            "stream": False,
+            "keep_alive": OLLAMA_KEEP_ALIVE,
+            "options": {
+                "num_ctx": OLLAMA_CONTEXT_TOKENS,
+                "num_gpu": 999,
+                "main_gpu": 0,
+            },
+        }
+        try:
+            with self._ollama_client_factory(timeout=OLLAMA_TIMEOUT_SECONDS) as client:
+                response = client.post(f"{OLLAMA_BASE_URL}/api/generate", json=payload)
+                response.raise_for_status()
+            return True
+        except httpx.HTTPError:
+            # Startup stays available; analyze() retains its provider fallbacks.
+            return False
 
     def _analyze_with_gemini(
         self,
@@ -417,7 +622,7 @@ class TaskAnalyzerService:
             response = client.responses.parse(
                 model=effective_model,
                 instructions=SYSTEM_INSTRUCTIONS,
-                input=task_description,
+                input=scenario_prompt,
                 text_format=GeneratedTaskPlan,
                 max_output_tokens=3000,
                 store=False,
@@ -429,7 +634,7 @@ class TaskAnalyzerService:
             ) from exc
         except RateLimitError as exc:
             if GEMINI_API_KEY:
-                return self._analyze_with_gemini(task_description, fallback_from="openai")
+                return self._analyze_with_gemini(scenario_prompt, fallback_from="openai")
             detail = self._provider_message(exc) or "OpenAI rate limit or account quota reached."
             raise HTTPException(status_code=429, detail=detail) from exc
         except (APITimeoutError, APIConnectionError) as exc:
@@ -668,100 +873,152 @@ class TaskAnalyzerService:
                 ),
             ]
         else:
-            # Full multi-phase dynamic lifecycle with diverse operations
+            # Deterministic fallback remains genuinely task-sensitive when no
+            # model provider is available. Complexity controls both depth and
+            # authority; simple jobs do not receive decorative DB/IPC access.
+            complexity_score = 0
+            complexity_score += int(len(task_description) > 140)
+            complexity_score += int(len(matches) > 1)
+            complexity_score += sum(
+                int(marker in desc_lower)
+                for marker in (
+                    "analyze", "cross-check", "high-velocity", "compliance",
+                    "regulatory", "multi-source", "verify", "audit",
+                )
+            )
+            complexity_score += int(domain != "analytics")
+
+            if complexity_score <= 1:
+                complexity = "SIMPLE"
+            elif complexity_score <= 3:
+                complexity = "MODERATE"
+            else:
+                complexity = "COMPLEX"
+
             actions = [
                 GeneratedAction(
-                    name="Phase 1: Environment Preflight & Schema Validation",
+                    name="Validate scoped input",
                     operation="READ_FILE",
                     resource=read_path,
-                    rationale=f"Verify presence, permissions, and file schema of {read_path}.",
+                    rationale="Validate input availability and format.",
                 ),
                 GeneratedAction(
-                    name="Phase 2: Query Domain Knowledge Baseline",
-                    operation="DATABASE_QUERY",
-                    resource=f"db://{domain}/baseline_rules",
-                    rationale=f"Retrieve historical validation benchmarks and compliance heuristics from db://{domain}/baseline_rules.",
-                ),
-                GeneratedAction(
-                    name="Phase 3: Load Prior Session Working Memory",
-                    operation="MEMORY_READ",
-                    resource="mem://context/prior_session",
-                    rationale="Retrieve prior contextual embeddings and task configuration parameters.",
-                ),
-                GeneratedAction(
-                    name="Phase 4: Ingest & Parse Primary Dataset",
+                    name="Ingest task content",
                     operation="READ_FILE",
                     resource=read_path,
-                    rationale=f"Stream and parse structured records from {read_path}.",
-                ),
-                GeneratedAction(
-                    name="Phase 5: Index Parsed Embeddings in Scratchpad",
-                    operation="MEMORY_WRITE",
-                    resource="mem://context/synthesized_index",
-                    rationale="Persist extracted feature vectors and computed aggregates into volatile working scratchpad.",
-                ),
-                GeneratedAction(
-                    name="Phase 6: Sub-Agent Co-Verification Protocol",
-                    operation="IPC_CALL",
-                    resource="ipc://agent/co_verifier",
-                    rationale="Transmit intermediate findings to sandboxed co-verifier for cross-model consistency checks.",
-                ),
-                GeneratedAction(
-                    name="Phase 7: Emit Scoped Synthesized Deliverables",
-                    operation="WRITE_FILE",
-                    resource=write_path,
-                    rationale=f"Write final verified output deliverable into authorized container workspace {write_path}.",
-                ),
-                GeneratedAction(
-                    name="Phase 8: Audit Checksum & Cryptographic Receipt",
-                    operation="READ_FILE",
-                    resource=read_path,
-                    rationale=f"Perform final round-trip checksum verification against input {read_path}.",
+                    rationale="Read content required by task.",
                 ),
             ]
-
             capabilities = [
                 GeneratedCapability(
                     operation="READ_FILE",
                     resource=read_path,
-                    rationale=f"Required to ingest task input from {read_path}.",
+                    rationale="Read the declared task input.",
                     risk="LOW",
-                ),
-                GeneratedCapability(
+                )
+            ]
+
+            if complexity in {"MODERATE", "COMPLEX"} and domain != "analytics":
+                database_resource = f"db://{domain}/baseline_rules"
+                actions.append(GeneratedAction(
+                    name="Query domain baseline",
                     operation="DATABASE_QUERY",
-                    resource=f"db://{domain}/baseline_rules",
-                    rationale=f"Access domain compliance benchmarks in db://{domain}/baseline_rules.",
+                    resource=database_resource,
+                    rationale="Load domain validation rules.",
+                ))
+                capabilities.append(GeneratedCapability(
+                    operation="DATABASE_QUERY",
+                    resource=database_resource,
+                    rationale="Use domain validation baselines.",
                     risk="LOW",
-                ),
-                GeneratedCapability(
-                    operation="MEMORY_READ",
-                    resource="mem://context/prior_session",
-                    rationale="Read contextual session scratchpad.",
-                    risk="LOW",
-                ),
-                GeneratedCapability(
+                ))
+
+            if complexity == "COMPLEX":
+                actions.extend([
+                    GeneratedAction(
+                        name="Load prior working context",
+                        operation="MEMORY_READ",
+                        resource="mem://context/prior_session",
+                        rationale="Reuse relevant verified context.",
+                    ),
+                    GeneratedAction(
+                        name="Index intermediate findings",
+                        operation="MEMORY_WRITE",
+                        resource="mem://context/synthesized_index",
+                        rationale="Persist temporary analysis state.",
+                    ),
+                    GeneratedAction(
+                        name="Cross-check with verifier",
+                        operation="IPC_CALL",
+                        resource="ipc://agent/co_verifier",
+                        rationale="Independently verify important findings.",
+                    ),
+                ])
+                capabilities.extend([
+                    GeneratedCapability(
+                        operation="MEMORY_READ",
+                        resource="mem://context/prior_session",
+                        rationale="Read verified prior context.",
+                        risk="LOW",
+                    ),
+                    GeneratedCapability(
+                        operation="MEMORY_WRITE",
+                        resource="mem://context/synthesized_index",
+                        rationale="Store temporary analysis state.",
+                        risk="LOW",
+                    ),
+                    GeneratedCapability(
+                        operation="IPC_CALL",
+                        resource="ipc://agent/co_verifier",
+                        rationale="Request independent result verification.",
+                        risk="MEDIUM",
+                    ),
+                ])
+            elif complexity == "MODERATE":
+                actions.append(GeneratedAction(
+                    name="Stage intermediate findings",
                     operation="MEMORY_WRITE",
-                    resource="mem://context/synthesized_index",
-                    rationale="Write working state to memory scratchpad.",
+                    resource="mem://context/task_scratchpad",
+                    rationale="Track intermediate task state.",
+                ))
+                capabilities.append(GeneratedCapability(
+                    operation="MEMORY_WRITE",
+                    resource="mem://context/task_scratchpad",
+                    rationale="Store temporary task state.",
                     risk="LOW",
-                ),
-                GeneratedCapability(
-                    operation="IPC_CALL",
-                    resource="ipc://agent/co_verifier",
-                    rationale="Coordinate with secondary verification sub-agent.",
-                    risk="MEDIUM",
-                ),
-                GeneratedCapability(
+                ))
+
+            actions.append(GeneratedAction(
+                name="Write requested deliverable",
+                operation="WRITE_FILE",
+                resource=write_path,
+                rationale="Save the requested final result.",
+            ))
+            capabilities.append(GeneratedCapability(
+                operation="WRITE_FILE",
+                resource=write_path,
+                rationale="Write the declared task output.",
+                risk="MEDIUM",
+            ))
+
+            if complexity in {"MODERATE", "COMPLEX"}:
+                actions.append(GeneratedAction(
+                    name="Verify source-to-output trace",
+                    operation="READ_FILE",
+                    resource=read_path,
+                    rationale="Verify output against source evidence.",
+                ))
+            if complexity == "COMPLEX":
+                actions.append(GeneratedAction(
+                    name="Finalize audit-ready result",
                     operation="WRITE_FILE",
                     resource=write_path,
-                    rationale=f"Required to emit verified deliverables to {write_path}.",
-                    risk="MEDIUM",
-                ),
-            ]
+                    rationale="Commit verified final deliverable.",
+                ))
 
         parsed = GeneratedTaskPlan(
             title=f"Autonomous Plan: {task_description[:50]}",
-            summary=f"Task-scoped execution plan for {scenario.lower()} scenario across multi-resource agent lifecycle.",
+            summary=f"Task-scoped, complexity-adaptive execution plan for the {scenario.lower()} scenario.",
             actions=actions,
             capabilities=capabilities,
             security_notes=[
@@ -779,4 +1036,3 @@ class TaskAnalyzerService:
             usage={"input_tokens": 280, "output_tokens": 460, "total_tokens": 740},
             started=started,
         )
-

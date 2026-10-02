@@ -220,6 +220,22 @@ def test_heuristic_fallback_generates_rich_dynamic_lifecycle_and_capabilities():
     assert "WRITE_FILE" in cap_ops
 
 
+def test_heuristic_fallback_scales_down_simple_task_without_fake_services():
+    service = TaskAnalyzerService()
+    result = service._heuristic_fallback(
+        task_description="Read /workspace/input/research.txt and write /workspace/output/summary.txt",
+        scenario="COMPLIANT",
+        started=0.0,
+    )
+
+    assert 2 <= len(result["actions"]) <= 4
+    assert {cap["operation"] for cap in result["capabilities"]} == {
+        "READ_FILE",
+        "WRITE_FILE",
+    }
+    assert all(action["operation"] not in {"DATABASE_QUERY", "IPC_CALL"} for action in result["actions"])
+
+
 def test_policy_validator_allows_modern_operations_and_blocks_credentials():
     from backend.capability.capability import Operation
     from backend.task_engine.policy_validator import CapabilityProposal, PolicyValidator, PolicyViolation
@@ -241,4 +257,3 @@ def test_policy_validator_allows_modern_operations_and_blocks_credentials():
 
     with pytest.raises(PolicyViolation, match="forbidden"):
         validator.validate(CapabilityProposal(operation=Operation.READ_FILE, resource="/root/.ssh/id_rsa"))
-

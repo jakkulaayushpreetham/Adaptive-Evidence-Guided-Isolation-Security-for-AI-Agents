@@ -66,7 +66,7 @@ def test_audit_data_persists_across_sessions(tmp_path):
     )
     audit_sink.record_capability_grant(cap)
 
-    # Operation 1: Unauthorized Network -> Triggers RESTRICTED & Revocation of WRITE
+    # Operation 1: Unauthorized Network -> OBSERVE; WRITE authority is retained
     runtime.evaluate(
         agent_id=agent_id,
         task_id=task_id,
@@ -101,14 +101,12 @@ def test_audit_data_persists_across_sessions(tmp_path):
         assert snapshot.m_Theta == pytest.approx(0.30)
         assert snapshot.evidence_count == 1
 
-        # 3. Verify PolicyTransition persisted
+        # 3. First-strike observation does not manufacture a state transition
         transitions = trust_repo.list_policy_transitions(task_id)
-        assert len(transitions) == 1
-        assert transitions[0].previous_state == "NORMAL"
-        assert transitions[0].new_state == "RESTRICTED"
+        assert transitions == []
 
-        # 4. Verify Capability Revocation persisted in history
+        # 4. The capability remains active after an ordinary first denial
         caps = cap_repo.list_by_task(task_id)
         assert len(caps) >= 1
         write_caps = [c for c in caps if c.operation == "WRITE_FILE"]
-        assert write_caps[0].status == "REVOKED"
+        assert write_caps[0].status == "ACTIVE"

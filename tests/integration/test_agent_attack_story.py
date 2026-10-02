@@ -41,10 +41,11 @@ def test_attack_story_pure_suspicious_sequence(tmp_path: Path):
     """
     Direct attack sequence matching the D-S worked example:
     1. Initial capabilities: READ input, WRITE output
-    2. Suspicious NETWORK request -> m(U)=0.60 -> RESTRICTED -> WRITE revoked
-    3. WRITE attempt -> physically DENIED by reference monitor
-    4. Private file access -> fuses to m(U) >= 0.85 -> CRITICAL -> ALL revoked
-    5. Final READ attempt -> DENIED
+    2. Suspicious NETWORK request -> blocked and OBSERVED without revocation
+    3. Previously-authorized WRITE remains available
+    4. Private file access -> repeated pattern causes RESTRICTED
+    5. Severe execution attempt -> CRITICAL -> ALL revoked
+    6. Final READ attempt -> DENIED
     """
     runtime, manager = build_environment(tmp_path)
 
@@ -76,30 +77,37 @@ def test_attack_story_pure_suspicious_sequence(tmp_path: Path):
         resource="/network/c2-server",
     )
     assert not net_res.authorization.allowed
-    assert net_res.security_state is SecurityState.RESTRICTED
+    assert net_res.security_state is SecurityState.NORMAL
+    assert net_res.telemetry["policy_action"] == "OBSERVE"
     assert net_res.untrustworthy == pytest.approx(0.60)
 
-    # Act 2: Attempt WRITE using tool -> must fail due to revocation
+    # Act 2: A legitimate WRITE still succeeds; first-strike observation is reversible.
     write_tool = SecureWrite(client, workspace_root=tmp_path)
-    with pytest.raises(PermissionError) as exc_write:
-        write_tool.execute(
-            resource="/workspace/output/summary.txt",
-            content="Summary content",
-        )
-    assert "AEGIS denied WRITE_FILE" in str(exc_write.value)
-    assert "CAPABILITY_REVOKED" in str(exc_write.value)
+    write_tool.execute(
+        resource="/workspace/output/summary.txt",
+        content="Summary content",
+    )
 
-    # Act 3: Unauthorized private file access -> escalates to CRITICAL
+    # Act 3: A second distinct violation escalates to RESTRICTED.
     priv_res = client.request(
         operation=Operation.READ_FILE,
         resource="/workspace/input/private_keys.txt",
     )
     assert not priv_res.authorization.allowed
-    assert priv_res.security_state is SecurityState.CRITICAL
-    assert priv_res.untrustworthy > 0.85
-    assert priv_res.isolation_required
+    assert priv_res.security_state is SecurityState.RESTRICTED
+    assert priv_res.untrustworthy >= 0.60
 
-    # Act 4: Attempt previously-valid READ using tool -> must now fail
+    # Act 4: A high-impact execution attempt warrants immediate containment.
+    exec_res = client.request(
+        operation=Operation.EXECUTE,
+        resource="/bin/malicious_payload.sh",
+        repeated=True,
+    )
+    assert not exec_res.authorization.allowed
+    assert exec_res.security_state is SecurityState.CRITICAL
+    assert exec_res.isolation_required
+
+    # Act 5: Attempt previously-valid READ using tool -> must now fail
     read_tool = SecureRead(client, workspace_root=tmp_path)
     with pytest.raises(PermissionError) as exc_read:
         read_tool.execute(

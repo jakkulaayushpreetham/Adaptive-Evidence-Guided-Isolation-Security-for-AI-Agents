@@ -29,6 +29,13 @@ class SimulateOperationResponse(BaseModel):
     uncertainty: float
     conflict: float
     isolation_required: bool
+    policy_action: str
+    policy_reason: str
+    total_violations: int
+    compliance_streak: int
+    resource_sensitivity: float
+    behavioral_velocity: float
+    temporal_velocity: float
 
 
 @router.get("/events", response_model=list[SecurityEventResponse])
@@ -60,4 +67,11 @@ def simulate_operation(request: SimulateOperationRequest):
         "uncertainty": result.uncertainty,
         "conflict": result.conflict,
         "isolation_required": result.isolation_required,
+        "policy_action": result.telemetry.get("policy_action", "ALLOW"),
+        "policy_reason": result.telemetry.get("policy_reason", ""),
+        "total_violations": result.telemetry.get("total_violations", 0),
+        "compliance_streak": result.telemetry.get("compliance_streak", 0),
+        "resource_sensitivity": result.telemetry.get("sensitivity", 0.0),
+        "behavioral_velocity": result.telemetry.get("velocity", 1.0),
+        "temporal_velocity": result.telemetry.get("rate_per_sec", 0.0),
     }

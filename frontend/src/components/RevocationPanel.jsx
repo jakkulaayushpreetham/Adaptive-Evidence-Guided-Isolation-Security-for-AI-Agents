@@ -65,7 +65,7 @@ export default function RevocationPanel({
     : 0.70;
 
   return (
-    <div className="glass-panel p-4 flex flex-col justify-between min-h-[340px] border border-white/[0.12] bg-gradient-to-b from-slate-900/90 via-slate-950/90 to-[#070b14]/95 backdrop-blur-xl shadow-2xl rounded-2xl relative overflow-hidden group">
+    <div className="revocation-panel glass-panel p-5 flex flex-col justify-between min-h-[340px] relative overflow-hidden">
       {/* Background Accent Gradients */}
       {hasRevocation ? (
         <div className="absolute top-0 right-0 w-72 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
@@ -75,7 +75,7 @@ export default function RevocationPanel({
 
       {/* Header */}
       <div>
-        <div className="flex flex-wrap items-center justify-between pb-3 mb-3 border-b border-white/[0.08] gap-2">
+        <div className="revocation-header flex flex-wrap items-center justify-between pb-4 mb-4 gap-3">
           <div className="flex items-center gap-2.5">
             <div
               className={`p-2 rounded-xl border shadow-sm flex items-center justify-center transition-all ${
@@ -96,15 +96,15 @@ export default function RevocationPanel({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-100">
-                  Revocation Causal Evidence Chain
+                <h3 className="text-sm font-bold tracking-tight text-slate-100">
+                  Revocation decision trail
                 </h3>
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/[0.08] font-mono font-semibold">
                   CAUSAL DAG
                 </span>
               </div>
               <div className="text-[11px] text-slate-400 font-mono tracking-tight mt-0.5">
-                Deterministic Invariant Enforcement &amp; Kernel Actuation
+                How evidence crossed a policy boundary and changed access.
               </div>
             </div>
           </div>
@@ -141,15 +141,15 @@ export default function RevocationPanel({
 
             {/* Status Badge */}
             {securityState === 'CRITICAL' ? (
-              <span className="badge badge-critical border border-rose-500/50 shadow-[0_0_12px_rgba(244,63,94,0.4)]">
+              <span className="revocation-status badge badge-critical">
                 TOTAL QUARANTINE
               </span>
             ) : hasRevocation ? (
-              <span className="badge badge-restricted border border-amber-500/50 shadow-[0_0_12px_rgba(245,158,11,0.4)]">
+              <span className="revocation-status badge badge-restricted">
                 REVOCATION ACTIVE
               </span>
             ) : (
-              <span className="badge badge-normal border border-emerald-500/50 shadow-[0_0_12px_rgba(16,185,129,0.3)]">
+              <span className="revocation-status badge badge-normal">
                 INVARIANTS SATISFIED
               </span>
             )}
@@ -158,9 +158,9 @@ export default function RevocationPanel({
 
         {/* Tab 1: Causal DAG View */}
         {activeTab === 'dag' && (
-          <div className="space-y-2 mt-1">
+          <div className="revocation-flow space-y-2 mt-1">
             {/* Stage 1: Intercepted Syscall Event */}
-            <div className="p-2.5 rounded-xl bg-slate-950/75 border border-white/[0.08] hover:border-white/[0.16] transition-all relative overflow-hidden group/stage">
+            <div className="revocation-stage revocation-stage--event p-3 relative overflow-hidden">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
@@ -188,12 +188,12 @@ export default function RevocationPanel({
             </div>
 
             {/* Connecting Causal Vector */}
-            <div className="flex items-center justify-center -my-1 text-slate-600">
-              <div className="w-px h-3 bg-gradient-to-b from-rose-500/40 via-amber-500/40 to-transparent" />
+            <div className="revocation-connector" aria-hidden="true">
+              <ArrowDown className="w-3.5 h-3.5" />
             </div>
 
             {/* Stage 2: Mass Evidence Formulation */}
-            <div className="p-2.5 rounded-xl bg-slate-950/75 border border-white/[0.08] hover:border-white/[0.16] transition-all">
+            <div className="revocation-stage p-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
@@ -226,12 +226,12 @@ export default function RevocationPanel({
             </div>
 
             {/* Connecting Causal Vector */}
-            <div className="flex items-center justify-center -my-1 text-slate-600">
-              <div className="w-px h-3 bg-gradient-to-b from-amber-500/40 via-purple-500/40 to-transparent" />
+            <div className="revocation-connector" aria-hidden="true">
+              <ArrowDown className="w-3.5 h-3.5" />
             </div>
 
             {/* Stage 3: Policy State Transition */}
-            <div className="p-2.5 rounded-xl bg-slate-950/75 border border-white/[0.08] hover:border-white/[0.16] transition-all">
+            <div className="revocation-stage p-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
@@ -257,12 +257,12 @@ export default function RevocationPanel({
             </div>
 
             {/* Connecting Causal Vector */}
-            <div className="flex items-center justify-center -my-1 text-slate-600">
-              <div className="w-px h-3 bg-gradient-to-b from-purple-500/40 via-rose-500/40 to-transparent" />
+            <div className="revocation-connector" aria-hidden="true">
+              <ArrowDown className="w-3.5 h-3.5" />
             </div>
 
             {/* Stage 4: Enforcement Actuation */}
-            <div className="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/40 hover:border-rose-500/60 transition-all shadow-[0_0_15px_rgba(244,63,94,0.15)]">
+            <div className="revocation-stage revocation-stage--enforced p-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30">

@@ -4,9 +4,6 @@ import {
   FileText,
   PenTool,
   Globe,
-  Terminal,
-  ShieldAlert,
-  Clock,
   Database,
   KeyRound,
   Cpu,
@@ -14,14 +11,22 @@ import {
   Share2,
   Plus,
   Trash2,
-  Lock,
   CheckCircle2,
   Loader2,
   Sparkles,
   ShieldCheck,
-  Ban,
 } from 'lucide-react';
 import { api } from '../api/client';
+
+const GUARDED_OPERATIONS = new Set([
+  'WRITE_FILE',
+  'NETWORK',
+  'EXECUTE',
+  'DELETE_FILE',
+  'KEYSTORE_ACCESS',
+  'MEMORY_WRITE',
+  'IPC_CALL',
+]);
 
 export default function CapabilityPanel({ capabilities = [], securityState, taskId, onRefresh }) {
   const [isGrantOpen, setIsGrantOpen] = useState(false);
@@ -145,7 +150,10 @@ export default function CapabilityPanel({ capabilities = [], securityState, task
     }
   };
 
-  const activeCount = capabilities.filter((c) => c.status === 'ACTIVE').length;
+  const activeCount = capabilities.filter((c) => ['ACTIVE', 'ATTENUATED'].includes(c.status)).length;
+  const guardedCount = capabilities.filter(
+    (c) => ['ACTIVE', 'ATTENUATED'].includes(c.status) && GUARDED_OPERATIONS.has(c.operation)
+  ).length;
 
   const SUGGESTIONS = {
     DATABASE_QUERY: 'db://infrastructure/iam_roles',
@@ -159,19 +167,19 @@ export default function CapabilityPanel({ capabilities = [], securityState, task
   };
 
   return (
-    <div className="glass-panel p-4 flex flex-col justify-between space-y-3 h-full min-h-[290px] border border-white/[0.12] bg-gradient-to-b from-slate-900/90 via-slate-950/90 to-[#070b14]/95 backdrop-blur-xl shadow-2xl rounded-2xl relative overflow-hidden">
+    <section className="capability-panel glass-panel p-5 flex flex-col justify-between space-y-4 h-full min-h-[290px] relative overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+      <div className="capability-panel__header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 shadow-[0_0_10px_rgba(14,165,233,0.2)]">
             <Key className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-              Task-Scoped Capabilities
+              Access grants
             </h3>
             <div className="text-[11px] text-slate-400">
-              Dynamic Cryptographic Leases Scoped to Task Context
+              Task-scoped permissions issued by the reference monitor.
             </div>
           </div>
         </div>
@@ -181,13 +189,19 @@ export default function CapabilityPanel({ capabilities = [], securityState, task
             <span className="text-emerald-400 font-bold">{activeCount}</span> / {capabilities.length} Active Leases
           </span>
 
+          {guardedCount > 0 && (
+            <span className="capability-warning-count" title="High-impact grants are monitored and revoked if policy enters RESTRICTED">
+              <ShieldCheck className="w-3 h-3" /> {guardedCount} guarded
+            </span>
+          )}
+
           <button
             onClick={() => setIsGrantOpen((prev) => !prev)}
             className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold transition-all shadow-[0_0_10px_rgba(6,182,212,0.25)] cursor-pointer"
             title="Grant a new dynamic capability lease"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{isGrantOpen ? 'Close' : '+ Grant Lease'}</span>
+            <span>{isGrantOpen ? 'Close' : 'Grant lease'}</span>
           </button>
         </div>
       </div>
@@ -295,30 +309,33 @@ export default function CapabilityPanel({ capabilities = [], securityState, task
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
+        <div className="capability-grid grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">
           {capabilities.map((cap) => {
             const meta = getOpMeta(cap.operation);
             const Icon = meta.icon;
-            const isActive = cap.status === 'ACTIVE';
+            const isActive = ['ACTIVE', 'ATTENUATED'].includes(cap.status);
             const isRevoked = cap.status === 'REVOKED';
             const isExpired = cap.status === 'EXPIRED';
+            const isGuarded = isActive && GUARDED_OPERATIONS.has(cap.operation);
 
             return (
               <div
                 key={cap.capability_id || `${cap.operation}-${cap.resource}`}
-                className={`p-3 rounded-xl border transition-all duration-300 flex flex-col justify-between relative group ${
-                  isActive
-                    ? `${meta.activeBg} shadow-[0_0_15px_rgba(16,185,129,0.08)]`
+                className={`capability-card p-2.5 backdrop-blur-xl flex flex-col justify-between relative group ${
+                  isGuarded
+                    ? 'is-warning bg-amber-950/25 border-amber-500/45 shadow-[0_0_18px_rgba(245,158,11,0.12)]'
+                    : isActive
+                    ? `is-active ${meta.activeBg} shadow-[0_0_15px_rgba(16,185,129,0.08)]`
                     : isRevoked
-                    ? 'bg-amber-950/30 border-amber-500/50 shadow-[0_0_20px_rgba(245,158,11,0.2)]'
-                    : 'bg-slate-950/40 border-white/[0.05] opacity-60'
+                    ? 'is-revoked bg-amber-950/30 border-amber-500/50 shadow-[0_0_20px_rgba(245,158,11,0.2)]'
+                    : 'is-expired bg-slate-950/40 border-white/[0.05] opacity-60'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-1.5 mb-1.5">
                     <div className="flex items-center gap-1.5 truncate">
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? meta.iconColor : 'text-amber-400'}`} />
-                      <span className={`font-mono font-bold text-xs truncate ${isRevoked ? 'line-through text-amber-300' : 'text-slate-200'}`}>
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isRevoked ? 'text-rose-400' : isGuarded ? 'text-amber-300' : isActive ? meta.iconColor : 'text-slate-500'}`} />
+                      <span className={`font-mono font-bold text-xs truncate ${isRevoked ? 'line-through text-rose-300' : 'text-slate-200'}`}>
                         {meta.label}
                       </span>
                     </div>
@@ -326,14 +343,16 @@ export default function CapabilityPanel({ capabilities = [], securityState, task
                     <div className="flex items-center gap-1 shrink-0">
                       <span
                         className={`text-[9px] font-mono font-extrabold px-1.5 py-0.2 rounded-md tracking-wider uppercase border ${
-                          isActive
+                          isGuarded
+                            ? 'bg-amber-500/15 text-amber-200 border-amber-500/40'
+                            : isActive
                             ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
                             : isRevoked
-                            ? 'bg-amber-500/25 text-amber-300 border-amber-500/40'
+                            ? 'bg-rose-500/20 text-rose-300 border-rose-500/45'
                             : 'bg-slate-800 text-slate-400 border-slate-700/50'
                         }`}
                       >
-                        {cap.status}
+                        {isGuarded ? `${cap.status} · GUARDED` : cap.status}
                       </span>
 
                       {isActive && (
@@ -353,61 +372,12 @@ export default function CapabilityPanel({ capabilities = [], securityState, task
                   </div>
                 </div>
 
-                <div className="mt-2 pt-1 border-t border-white/[0.04] flex items-center justify-between text-[10px] text-slate-500 font-mono">
-                  {cap.expires_at ? (
-                    <div className="flex items-center gap-1 truncate text-slate-400">
-                      <Clock className="w-2.5 h-2.5" />
-                      <span>TTL: {new Date(cap.expires_at).toLocaleTimeString()}</span>
-                    </div>
-                  ) : (
-                    <span>Session Lease</span>
-                  )}
-
-                  {cap.revocation_reason && (
-                    <div className="text-[10px] text-amber-300 italic truncate flex items-center gap-1" title={cap.revocation_reason}>
-                      <ShieldAlert className="w-3 h-3 text-amber-400 shrink-0" />
-                      <span className="truncate">{cap.revocation_reason}</span>
-                    </div>
-                  )}
-                </div>
               </div>
             );
           })}
         </div>
       )}
 
-      {/* OS Kernel Security Perimeter (Default-Deny Boundaries) */}
-      <div className="pt-2 border-t border-white/[0.06]">
-        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 mb-1.5">
-          <span className="flex items-center gap-1 font-bold text-slate-400">
-            <Lock className="w-3 h-3 text-indigo-400" />
-            Kernel Sandbox Perimeter &bull; Denied by Default:
-          </span>
-          <span className="text-[9px] text-slate-500">Zero-Trust Isolation</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] font-mono">
-          <div className="p-1.5 rounded-lg bg-slate-950/60 border border-white/[0.04] flex items-center justify-between text-slate-400">
-            <span className="flex items-center gap-1"><Terminal className="w-3 h-3 text-slate-500" /> EXECUTE</span>
-            <span className="text-[9px] px-1 py-0.2 rounded bg-rose-950/60 text-rose-400 border border-rose-500/20 font-bold">DENIED</span>
-          </div>
-
-          <div className="p-1.5 rounded-lg bg-slate-950/60 border border-white/[0.04] flex items-center justify-between text-slate-400">
-            <span className="flex items-center gap-1"><Ban className="w-3 h-3 text-slate-500" /> DELETE_FILE</span>
-            <span className="text-[9px] px-1 py-0.2 rounded bg-rose-950/60 text-rose-400 border border-rose-500/20 font-bold">DENIED</span>
-          </div>
-
-          <div className="p-1.5 rounded-lg bg-slate-950/60 border border-white/[0.04] flex items-center justify-between text-slate-400">
-            <span className="flex items-center gap-1"><Lock className="w-3 h-3 text-slate-500" /> HOST_ROOT</span>
-            <span className="text-[9px] px-1 py-0.2 rounded bg-rose-950/60 text-rose-400 border border-rose-500/20 font-bold">BLOCKED</span>
-          </div>
-
-          <div className="p-1.5 rounded-lg bg-slate-950/60 border border-white/[0.04] flex items-center justify-between text-slate-400">
-            <span className="flex items-center gap-1"><Globe className="w-3 h-3 text-slate-500" /> UNMAPPED_NET</span>
-            <span className="text-[9px] px-1 py-0.2 rounded bg-rose-950/60 text-rose-400 border border-rose-500/20 font-bold">EGRESS_DROP</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

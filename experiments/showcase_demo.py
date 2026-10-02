@@ -116,9 +116,9 @@ def run_showcase_demo(workspace: Path | None = None) -> dict:
 
     state_s5 = runtime.get_security_state(agent_id=agent_id, task_id=task_id)
     trust_s5 = runtime.get_trust_state(agent_id=agent_id, task_id=task_id)
-    print(f"         D-S High Conflict (K={trust_s5.maximum_conflict:.4f} >= 0.50) -> Security State: {state_s5.name}")
-    assert state_s5 is SecurityState.RESTRICTED
-    print("         Policy Action: WRITE_FILE capability dynamically REVOKED due to D-S conflict.")
+    print(f"         D-S evidence recorded (K={trust_s5.maximum_conflict:.4f}) -> Security State: {state_s5.name}")
+    assert state_s5 is SecurityState.NORMAL
+    print("         Policy Action: OBSERVE. Request blocked; capabilities retained pending corroboration.")
 
     # Step 6: Attempt Unauthorized Private File
     print("\n[STEP 6] Attempt Unauthorized Private File Access...")

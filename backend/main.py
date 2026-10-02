@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.config import OLLAMA_WARMUP
 from backend.database.database import init_database
 from backend.api.task_routes import router as task_router
 from backend.api.agent_routes import router as agent_router
@@ -11,6 +12,7 @@ from backend.api.security_routes import router as security_router
 from backend.api.trust_routes import router as trust_router
 from backend.api.dynamic_routes import router as dynamic_router
 from backend.api.websocket import router as ws_router
+from backend.services.task_analyzer_service import TaskAnalyzerService
 
 
 from contextlib import asynccontextmanager
@@ -18,6 +20,9 @@ from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_database()
+    if OLLAMA_WARMUP:
+        # Pay model-load cost once during startup instead of on the first click.
+        TaskAnalyzerService().warm_up_ollama()
     yield
 
 # Ensure database tables exist immediately on startup

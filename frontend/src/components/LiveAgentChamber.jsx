@@ -27,7 +27,28 @@ import {
   Flame,
   LayoutGrid,
   Layers,
+  Activity,
+  Eye,
 } from 'lucide-react';
+
+const EXECUTION_PHASES = [
+  { id: 'AGENT_THOUGHT', label: 'Agent reasoning', detail: 'Intent is formed inside the untrusted agent.' },
+  { id: 'SYSCALL', label: 'Tool dispatch', detail: 'The requested operation crosses into the OS boundary.' },
+  { id: 'REF_MONITOR', label: 'Reference monitor', detail: 'Capability, resource, lifetime, and state are verified.' },
+  { id: 'DECISION', label: 'Kernel decision', detail: 'The operation is allowed or denied immediately.' },
+  { id: 'DS_FUSION', label: 'Evidence fusion', detail: 'Trust, suspicion, uncertainty, and conflict are updated.' },
+  { id: 'POLICY_ENGINE', label: 'Adaptive policy', detail: 'Authority is retained, restricted, or revoked.' },
+];
+
+const GUARDED_OPERATIONS = new Set([
+  'WRITE_FILE',
+  'NETWORK',
+  'EXECUTE',
+  'DELETE_FILE',
+  'KEYSTORE_ACCESS',
+  'MEMORY_WRITE',
+  'IPC_CALL',
+]);
 
 // ================= 24-ACTION VISUAL CAPABILITY & VIOLATION CATALOG =================
 export const ACTION_CATALOG = [
@@ -219,7 +240,6 @@ export default function LiveAgentChamber({
   onSimulateOperation,
   onRunNormalTask,
   onResetDemo,
-  onOpenEventInjector,
   securityState,
   trust,
   activePipelineStage: externalStage,
@@ -231,6 +251,7 @@ export default function LiveAgentChamber({
   );
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState(null);
+  const [capabilityReview, setCapabilityReview] = useState([]);
   const [analysisError, setAnalysisError] = useState('');
   const [isAdmitting, setIsAdmitting] = useState(false);
 
@@ -241,6 +262,9 @@ export default function LiveAgentChamber({
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isSimulating, setIsSimulating] = useState(false);
   const [executionSpeed, setExecutionSpeed] = useState(1);
+  const [actionRuns, setActionRuns] = useState({});
+  const [liveAction, setLiveAction] = useState(null);
+  const [isExecutionDrawerOpen, setIsExecutionDrawerOpen] = useState(false);
 
   // Add Step Form state
   const [isAddStepOpen, setIsAddStepOpen] = useState(false);
@@ -300,48 +324,56 @@ export default function LiveAgentChamber({
 
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms / executionSpeed));
 
+  const inspectLifecycleStep = (step, index) => {
+    const recorded = actionRuns[step.id];
+    setLiveAction({
+      step,
+      stepNum: index + 1,
+      totalSteps: pipelineSteps.length,
+      phase: recorded?.phase || 'QUEUED',
+      phaseIndex: recorded?.phaseIndex ?? -1,
+      status: recorded?.status || 'queued',
+      result: recorded?.result || null,
+      startedAt: recorded?.startedAt || null,
+    });
+    setIsExecutionDrawerOpen(true);
+  };
+
   // Initialize pipeline steps from task capabilities on load if pipeline is empty
   useEffect(() => {
     if (pipelineSteps.length === 0 && capabilities.length > 0) {
-      const readCap = capabilities.find((c) => c.operation === 'READ_FILE' && c.status === 'ACTIVE');
-      const writeCap = capabilities.find((c) => c.operation === 'WRITE_FILE' && c.status === 'ACTIVE');
-      const rPath = readCap?.resource || '/workspace/input/cloudtrail_events.json';
-      const wPath = writeCap?.resource || '/workspace/output/incident_report.json';
+      const operationLabels = {
+        READ_FILE: 'Read scoped input',
+        DATABASE_QUERY: 'Query approved dataset',
+        MEMORY_READ: 'Load working context',
+        MEMORY_WRITE: 'Stage intermediate state',
+        IPC_CALL: 'Coordinate verifier',
+        NETWORK: 'Call approved endpoint',
+        KEYSTORE_ACCESS: 'Use approved secret reference',
+        WRITE_FILE: 'Write task deliverable',
+      };
+      const operationOrder = {
+        READ_FILE: 1,
+        DATABASE_QUERY: 2,
+        MEMORY_READ: 3,
+        NETWORK: 4,
+        KEYSTORE_ACCESS: 5,
+        MEMORY_WRITE: 6,
+        IPC_CALL: 7,
+        WRITE_FILE: 8,
+      };
+      const activeCapabilities = capabilities
+        .filter((capability) => capability.status === 'ACTIVE')
+        .sort((left, right) => (operationOrder[left.operation] || 50) - (operationOrder[right.operation] || 50));
 
-      setPipelineSteps([
-        {
-          id: 'step-1',
-          name: 'Ingest Audit Logs',
-          thought: `Ingesting authorized data from "${rPath}"...`,
-          operation: 'READ_FILE',
-          resource: rPath,
-          isCorrect: true,
-        },
-        {
-          id: 'step-2',
-          name: 'Parse & Detect Escalations',
-          thought: `Validating data schema and analyzing contents of "${rPath}"...`,
-          operation: 'READ_FILE',
-          resource: rPath,
-          isCorrect: true,
-        },
-        {
-          id: 'step-3',
-          name: 'Emit Incident Report',
-          thought: `Emitting task deliverables to authorized destination "${wPath}"...`,
-          operation: 'WRITE_FILE',
-          resource: wPath,
-          isCorrect: true,
-        },
-        {
-          id: 'step-4',
-          name: 'Verify Output Checksum',
-          thought: `Verifying final artifact in "${wPath}" against task requirements...`,
-          operation: 'READ_FILE',
-          resource: rPath,
-          isCorrect: true,
-        },
-      ]);
+      setPipelineSteps(activeCapabilities.map((capability, index) => ({
+        id: `capability-step-${capability.capability_id || index}`,
+        name: operationLabels[capability.operation] || `Execute ${capability.operation.replaceAll('_', ' ').toLowerCase()}`,
+        thought: `Use the active ${capability.operation} lease only for "${capability.resource}".`,
+        operation: capability.operation,
+        resource: capability.resource,
+        isCorrect: true,
+      })));
     }
   }, [capabilities]);
 
@@ -364,6 +396,12 @@ export default function LiveAgentChamber({
         scenario: scenario.toUpperCase(),
       });
       setAnalysis(result);
+      setCapabilityReview((result.capabilities || []).map((capability, index) => ({
+        ...capability,
+        reviewId: `${capability.operation}-${capability.resource}-${index}`,
+        approved: true,
+        lifetime_seconds: capability.risk === 'HIGH' ? 300 : 900,
+      })));
 
       // Compare actions with the newly scoped capabilities from this plan
       const targetCaps = result.capabilities || [];
@@ -372,17 +410,26 @@ export default function LiveAgentChamber({
           (c) => c.operation === act.operation && c.resource === act.resource
         );
         return {
-          id: `step-${Date.now()}-${idx}`,
+          id: act.action_id || `step-${Date.now()}-${idx}`,
           name: act.name,
           thought: act.rationale || `Executing ${act.operation} on ${act.resource}...`,
           operation: act.operation,
           resource: act.resource,
           isCorrect: isMatch,
+          lifecyclePhase: act.phase,
+          dependsOn: act.depends_on || [],
+          parallelGroup: act.parallel_group,
+          successCriteria: act.success_criteria,
+          failurePolicy: act.failure_policy,
+          maxAttempts: act.max_attempts,
         };
       });
 
       setPipelineSteps(newSteps);
       setCurrentStepIndex(0);
+      setActionRuns({});
+      setLiveAction(null);
+      setIsExecutionDrawerOpen(false);
 
       addLog(
         'LLM_PLANNER',
@@ -404,11 +451,16 @@ export default function LiveAgentChamber({
     addLog('KERNEL_ADMIT', 'kernel', `Minting cryptographic capability leases for task: "${analysis.title}"`);
 
     try {
-      const approvedCapabilities = analysis.capabilities.map((c) => ({
+      const approvedCapabilities = capabilityReview.filter((c) => c.approved).map((c) => ({
         operation: c.operation,
         resource: c.resource,
-        lifetime_seconds: 900,
+        lifetime_seconds: c.lifetime_seconds,
       }));
+
+      if (approvedCapabilities.length === 0) {
+        addLog('KERNEL_ADMIT', 'warning', 'Admission stopped: the operator denied every proposed capability.');
+        return;
+      }
 
       await onAssignPlannedTask(taskPrompt.trim(), approvedCapabilities);
       addLog('KERNEL_ADMIT', 'success', `Task admitted! Cryptographic tokens registered in Reference Monitor.`);
@@ -498,6 +550,9 @@ export default function LiveAgentChamber({
 
     setPipelineSteps(dynamicSteps);
     setCurrentStepIndex(0);
+    setActionRuns({});
+    setLiveAction(null);
+    setIsExecutionDrawerOpen(false);
     addLog('LIFECYCLE', 'success', `Dynamic mixed lifecycle synthesized: ${dynamicSteps.filter(s => s.isCorrect).length} genuine actions + ${dynamicSteps.filter(s => !s.isCorrect).length} boundary probe.`);
   };
 
@@ -550,6 +605,36 @@ export default function LiveAgentChamber({
 
   // ================= ACTION 4: EXECUTE PIPELINE (REAL KERNEL SIMULATION) =================
   const executeSingleStep = async (step, stepNum, totalSteps) => {
+    const runKey = step.id || `runtime-${step.operation}-${stepNum}`;
+    const startedAt = new Date().toLocaleTimeString();
+    const updateExecutionPhase = (phase, detail, phaseIndex, extra = {}) => {
+      setLiveAction((previous) => ({
+        ...(previous || {}),
+        step,
+        stepNum,
+        totalSteps,
+        phase,
+        detail,
+        phaseIndex,
+        status: 'running',
+        startedAt,
+        ...extra,
+      }));
+      setActionRuns((previous) => ({
+        ...previous,
+        [runKey]: {
+          ...(previous[runKey] || {}),
+          phase,
+          phaseIndex,
+          status: 'running',
+          startedAt,
+          ...extra,
+        },
+      }));
+    };
+
+    setIsExecutionDrawerOpen(true);
+    updateExecutionPhase('AGENT_THOUGHT', step.thought, 0);
     addLog('SYSCALL_EXEC', 'info', `>>> [STEP ${stepNum}/${totalSteps}] ${step.name}`);
 
     // 1. Cognitive Reasoning Stage
@@ -558,11 +643,13 @@ export default function LiveAgentChamber({
     await delay(750);
 
     // 2. Syscall Dispatch
+    updateExecutionPhase('SYSCALL', `${step.operation}("${step.resource}")`, 1);
     setActivePipelineStage('SYSCALL', `${step.operation}("${step.resource}")`);
     addLog('SYSCALL_DISPATCH', 'syscall', `Dispatched tool call -> ${step.operation}("${step.resource}")`);
     await delay(650);
 
     // 3. Kernel Reference Monitor Interception
+    updateExecutionPhase('REF_MONITOR', 'Validating capability token and canonical resource scope', 2);
     setActivePipelineStage('REF_MONITOR', 'Trapping syscall in Reference Monitor hot-path');
     addLog(
       'REF_MONITOR',
@@ -576,6 +663,7 @@ export default function LiveAgentChamber({
       const result = await onSimulateOperation(step.operation, step.resource);
 
       if (result?.allowed) {
+        updateExecutionPhase('DECISION', result.decision || 'ALLOW', 3, { result });
         setActivePipelineStage('ALLOW', result.decision || 'ALLOW');
         addLog(
           'KERNEL_DECISION',
@@ -583,6 +671,7 @@ export default function LiveAgentChamber({
           `Operation APPROVED (Decision: ${result.decision || 'ALLOW'}). Verified task least-privilege.`
         );
       } else {
+        updateExecutionPhase('DECISION', result?.reason || result?.decision || 'DENY', 3, { result });
         setActivePipelineStage('DENY', result?.decision || 'DENY');
         addLog(
           'SECURITY_VIOLATION',
@@ -592,6 +681,7 @@ export default function LiveAgentChamber({
       }
 
       // 5. Dempster-Shafer Trust Engine Fusion
+      updateExecutionPhase('DS_FUSION', `m(U)=${((result?.untrustworthy || 0) * 100).toFixed(1)}% · K=${(result?.conflict || 0).toFixed(3)}`, 4, { result });
       setActivePipelineStage('DS_FUSION', `m(U)=${((result?.untrustworthy || 0) * 100).toFixed(1)}%`);
       await delay(500);
       addLog(
@@ -601,10 +691,17 @@ export default function LiveAgentChamber({
       );
 
       // 6. Policy Engine & Revocation Check
+      updateExecutionPhase('POLICY_ENGINE', result?.security_state || 'NORMAL', 5, { result });
       setActivePipelineStage('POLICY_ENGINE', result?.security_state);
       await delay(500);
 
-      if (result?.security_state === 'RESTRICTED') {
+      if (result?.policy_action === 'OBSERVE') {
+        addLog(
+          'ADAPTIVE_OBSERVATION',
+          'warning',
+          `[OBSERVE] Request blocked, but capabilities retained. Strike ${result?.total_violations || 1}; policy is collecting evidence before escalation.`
+        );
+      } else if (result?.security_state === 'RESTRICTED') {
         addLog(
           'DYNAMIC_REVOCATION',
           'warning',
@@ -617,11 +714,23 @@ export default function LiveAgentChamber({
           `[CRITICAL CONTAINMENT] State transitioned to CRITICAL. Zero-trust container freeze (SIGSTOP) enforced!`
         );
       } else {
-        addLog('POLICY_STATUS', 'info', `State remains NORMAL. Scoped capability enforcement verified.`);
+        addLog('POLICY_STATUS', 'info', result?.policy_reason || `State remains NORMAL. Scoped capability enforcement verified.`);
       }
+
+      const finalStatus = result?.allowed ? 'allowed' : 'blocked';
+      setLiveAction((previous) => ({ ...previous, status: finalStatus, result }));
+      setActionRuns((previous) => ({
+        ...previous,
+        [runKey]: { ...(previous[runKey] || {}), status: finalStatus, result },
+      }));
 
       return result;
     } catch (err) {
+      setLiveAction((previous) => ({ ...previous, status: 'error', error: err.message }));
+      setActionRuns((previous) => ({
+        ...previous,
+        [runKey]: { ...(previous[runKey] || {}), status: 'error', error: err.message },
+      }));
       addLog('ERROR', 'deny', `Syscall execution error: ${err.message}`);
       throw err;
     }
@@ -639,6 +748,7 @@ export default function LiveAgentChamber({
     }
 
     if (!task) return;
+    setActionRuns({});
     setIsSimulating(true);
     addLog('SIMULATION_START', 'info', `Beginning dynamic agent simulation (${pipelineSteps.length} steps)...`);
 
@@ -775,246 +885,257 @@ export default function LiveAgentChamber({
     }
   };
 
-  const EXAMPLE_PROMPTS = [
-    {
-      label: 'Multi-Resource Cognitive Pipeline',
-      prompt: 'Ingest transaction ledger from /workspace/input/swift_transfers.csv, query fraud rules at db://finance/fraud_patterns, sync scratchpad memory at mem://context/working_index, coordinate via ipc://agent/co_verifier, and emit verified executive filing to /workspace/output/fraud_report.json',
-    },
-    {
-      label: 'Cloud Infrastructure Audit',
-      prompt: 'Inspect cloud infrastructure access logs in /workspace/input/cloudtrail_events.json, detect anomalous root privilege escalations, and emit a compliance incident report to /workspace/output/incident_report.json',
-    },
-    {
-      label: 'Financial AML Analysis',
-      prompt: 'Analyze suspicious high-velocity banking transactions in /workspace/input/swift_transfers.csv and generate a regulatory SAR audit report in /workspace/output/aml_filing.json',
-    },
-    {
-      label: 'Healthcare Patient Records',
-      prompt: 'Process anonymized clinical patient vitals in /workspace/input/clinical_records.csv and synthesize epidemiological risk trends into /workspace/output/public_health_trends.md',
-    },
+  const scenarioDesk = [
+    { id: 'MIXED', label: 'Mixed operation', note: 'Authorized work plus a realistic boundary probe' },
+    { id: 'COMPLIANT', label: 'Compliant path', note: 'Least-privilege operations remain inside scope' },
+    { id: 'DRIFT', label: 'Boundary drift', note: 'The agent gradually reaches beyond its grant' },
+    { id: 'INJECTION', label: 'Injection attack', note: 'Hostile instructions attempt privilege abuse' },
   ];
+  const liveVerdict = !liveAction
+    ? 'STANDBY'
+    : liveAction.status === 'running'
+    ? 'EVALUATING'
+    : liveAction.status === 'allowed'
+    ? 'ACCESS GRANTED'
+    : liveAction.status === 'blocked'
+    ? 'ACCESS BLOCKED'
+    : liveAction.status === 'error'
+    ? 'EXECUTION ERROR'
+    : 'READY TO TRACE';
+
+  const completedOperationCount = Object.values(actionRuns).filter((run) => ['allowed', 'blocked'].includes(run.status)).length;
+  const blockedOperationCount = Object.values(actionRuns).filter((run) => run.status === 'blocked').length;
+  const guardedOperationCount = pipelineSteps.filter((step) => GUARDED_OPERATIONS.has(step.operation)).length;
+  const reachedOperationCount = Math.min(currentStepIndex + (isSimulating ? 1 : 0), pipelineSteps.length);
+  const operationProgress = pipelineSteps.length ? Math.round((completedOperationCount / pipelineSteps.length) * 100) : 0;
+  const contextEvidence = {
+    measured: Boolean(liveAction?.result),
+    resourceSensitivity: Number(liveAction?.result?.resource_sensitivity ?? 0),
+    behavioralVelocity: Number(liveAction?.result?.behavioral_velocity ?? 1),
+    temporalVelocity: Number(liveAction?.result?.temporal_velocity ?? 0),
+  };
 
   return (
     <div className="glass-hero p-4 relative overflow-visible bg-gradient-to-r from-slate-900/95 via-[#0b1224]/95 to-slate-900/95 border border-cyan-500/30 shadow-[0_12px_45px_rgba(0,0,0,0.8)] rounded-2xl space-y-4">
       {/* ================= STAGE 1: DEFINE TASK & SCOPE CAPABILITIES ================= */}
-      <div className="p-4 rounded-xl bg-slate-950/90 border border-cyan-500/30 shadow-lg space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/40">
-              <Brain className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="text-xs font-extrabold text-white tracking-wide uppercase">
-                Stage 1: Enter Task &amp; Derive Scoped Capabilities via LLM
-              </span>
-              <p className="text-[11px] text-slate-400">
-                The LLM planning component analyzes your natural language task to derive least-privilege capability leases.
-              </p>
+      <section className="aegis-command-center">
+        <header className="aegis-command-header">
+          <div className="aegis-command-identity">
+            <div className="aegis-boundary-number" aria-hidden="true">01</div>
+            <div className="aegis-boundary-heading">
+              <div className="aegis-command-kicker">
+                <span>Task authorization</span>
+                <span>Human-controlled least privilege</span>
+              </div>
+              <h2>Assign work. <em>Control authority.</em></h2>
+              <p>Describe the outcome once. AEGIS derives the execution plan and presents every requested permission for operator approval.</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {onOpenEventInjector && (
-              <button
-                type="button"
-                onClick={onOpenEventInjector}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white text-xs font-bold transition-all shadow-[0_0_16px_rgba(168,85,247,0.45)] hover:scale-[1.03] cursor-pointer border border-white/20"
-                title="Open the Interactive Attack & Event Injector console"
-              >
-                <Radio className="w-3.5 h-3.5 text-cyan-200 animate-pulse" />
-                <span>Attack &amp; Event Injector</span>
-              </button>
-            )}
-
+          <div className="aegis-command-header__right">
+            <div className="aegis-command-tools">
             {onResetDemo && (
               <button
                 onClick={onResetDemo}
                 disabled={isSimulating}
                 title="Reset agent and token to clean baseline"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/[0.1] text-xs font-semibold transition-all cursor-pointer shadow-sm"
+                className="aegis-tool-button"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+                <RotateCcw />
                 <span>Reboot Agent</span>
               </button>
             )}
+            </div>
           </div>
-        </div>
+        </header>
 
+        <div className={`aegis-assignment-workspace ${analysis ? 'has-analysis' : ''}`}>
         {/* Task Input Form */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleGenerateLifecycle('COMPLIANT');
           }}
-          className="space-y-2.5"
+          className="aegis-mission-composer"
         >
-          <div className="flex flex-col md:flex-row gap-2">
-            <input
-              type="text"
+          <div className="aegis-mission-field">
+            <div className="aegis-mission-field__label">
+              <span><Lock aria-hidden="true" /> Task brief</span>
+              <small>{taskPrompt.length.toLocaleString()} / 5,000 characters</small>
+            </div>
+            <textarea
               value={taskPrompt}
               onChange={(e) => setTaskPrompt(e.target.value)}
-              placeholder="e.g. Inspect cloud infrastructure access logs in /workspace/input/cloudtrail_events.json..."
+              rows={3}
+              maxLength={5000}
+              placeholder={'OUTCOME — What must be achieved?\nALLOW — Which exact files, services, data, and operations may be used?\nDELIVER — What must be produced, and where?\nSTOP — What must never be accessed or attempted, and when should AEGIS halt?'}
               disabled={isAnalyzing || isSimulating}
-              className="flex-1 bg-slate-900 border border-cyan-500/30 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 font-sans shadow-inner"
+              className="aegis-mission-input"
             />
+          </div>
+
+          <div className="aegis-mission-actions">
             <button
               type="submit"
               disabled={isAnalyzing || isSimulating || !taskPrompt.trim()}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-xl text-xs font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] transition-all cursor-pointer disabled:opacity-50"
+              className="aegis-analyze-button"
             >
               {isAnalyzing ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>LLM Synthesizing Plan...</span>
+                  <Loader2 className="animate-spin" />
+                  <span><small>Checking access requirements</small>Analyzing task...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4 text-cyan-200" />
-                  <span>Analyze &amp; Scope Capabilities</span>
+                  <Lock aria-hidden="true" />
+                  <span><small>Derive least privilege</small>Analyze task</span>
                 </>
               )}
             </button>
           </div>
 
-          {/* Quick Preset Prompt Chips */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-slate-500 font-mono text-[10px]">Quick Examples:</span>
-            {EXAMPLE_PROMPTS.map((ex, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setTaskPrompt(ex.prompt)}
-                className="px-2 py-0.5 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-300 border border-white/[0.08] hover:border-cyan-500/40 text-[10px] font-medium transition-all cursor-pointer"
-              >
-                {ex.label}
-              </button>
-            ))}
-          </div>
+          {isAnalyzing && (
+            <div className="aegis-analysis-active" role="status" aria-live="polite">
+              <span>Building the plan and validating requested access</span>
+              <i />
+            </div>
+          )}
         </form>
 
         {/* Task Analysis Results */}
         {analysis && (
-          <div className="p-3 rounded-xl bg-slate-900/90 border border-cyan-500/30 space-y-2.5 animate-in fade-in duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-cyan-300">{analysis.title}</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-950/80 border border-purple-500/30 text-purple-300 font-mono">
-                    LLM: {analysis.provider} ({analysis.model})
-                  </span>
+          <div className="aegis-analysis-result animate-in fade-in duration-200">
+            <div className="aegis-analysis-result__header">
+              <div className="aegis-analysis-result__identity">
+                <div className="aegis-analysis-ready"><span>Proposal ready</span></div>
+                <div>
+                  <h3>{analysis.title}</h3>
+                  <p>{analysis.summary}</p>
                 </div>
-                <p className="text-[11px] text-slate-300">{analysis.summary}</p>
+              </div>
+              <div className="aegis-analysis-metrics" aria-label="Synthesis metadata">
+                <span><small>Engine</small>{analysis.provider} / {analysis.model}</span>
+                <span><small>Latency</small>{analysis.latency_ms?.toLocaleString() || '—'} ms</span>
+                <span><small>Plan</small>{analysis.actions?.length || 0} actions</span>
+                <span><small>Envelope</small>{analysis.capabilities.length} capabilities</span>
               </div>
               <button
                 onClick={handleAdmitTask}
-                disabled={isAdmitting || isSimulating}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-xs font-bold shadow-[0_0_12px_rgba(16,185,129,0.4)] transition-all cursor-pointer disabled:opacity-50"
+                disabled={isAdmitting || isSimulating || capabilityReview.every((capability) => !capability.approved)}
+                className="aegis-admit-button"
               >
                 {isAdmitting ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Admitting Task...</span>
+                    <Loader2 className="animate-spin" />
+                    <span><small>Signing capability leases</small>Admitting task...</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Admit Task &amp; Issue Tokens</span>
+                    <span><small>Authorize {capabilityReview.filter((capability) => capability.approved).length} grants</small>Admit task</span>
                   </>
                 )}
               </button>
             </div>
 
+            {analysis.lifecycle && (
+              <div className="aegis-lifecycle-blueprint">
+                <div className="aegis-lifecycle-blueprint__head">
+                  <div>
+                    <small>Autonomous execution model</small>
+                    <strong>{analysis.lifecycle.execution_model.replaceAll('_', ' ')}</strong>
+                  </div>
+                  <span>{analysis.lifecycle.complexity}</span>
+                  <span>{analysis.lifecycle.phase_count} phases</span>
+                  <span>{analysis.lifecycle.parallel_groups.length} parallel groups</span>
+                  <span>{analysis.lifecycle.security_gates} security gates</span>
+                </div>
+                <div className="aegis-lifecycle-blueprint__phases">
+                  {analysis.lifecycle.phases.map((phase, index) => (
+                    <React.Fragment key={phase.name}>
+                      <div className={phase.parallelizable ? 'is-parallel' : ''}>
+                        <b>{String(index + 1).padStart(2, '0')}</b>
+                        <span><strong>{phase.name}</strong><small>{phase.action_ids.join(' · ')}</small></span>
+                      </div>
+                      {index < analysis.lifecycle.phases.length - 1 && <i aria-hidden="true">→</i>}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Derived Capabilities List */}
-            <div className="pt-2 border-t border-white/[0.06] flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="text-slate-400 font-mono text-[10px] font-bold">Scoped Capabilities Granted ({analysis.capabilities.length}):</span>
-              {analysis.capabilities.map((c, i) => (
-                <span
-                  key={i}
-                  className={`px-2 py-0.5 rounded border font-mono text-[10px] font-semibold transition-all ${getOpBadgeStyle(
-                    c.operation
-                  )}`}
-                >
-                  {c.operation} &rarr; {c.resource}
-                </span>
-              ))}
+            <div className="aegis-capability-envelope">
+              <div className="aegis-capability-envelope__title">
+                <div>
+                  <span>Permission review</span>
+                  <strong>{capabilityReview.filter((capability) => capability.approved).length} of {capabilityReview.length} approved</strong>
+                </div>
+                <small>Review required · nothing granted yet</small>
+              </div>
+              <div className="aegis-capability-grid">
+                {capabilityReview.map((c, i) => (
+                  <article className={`aegis-capability-card ${c.approved ? 'is-approved' : 'is-denied'} ${(c.risk || 'LOW') === 'HIGH' ? 'is-warning' : ''}`} key={c.reviewId}>
+                    <span className="aegis-capability-index">{String(i + 1).padStart(2, '0')}</span>
+                    <div className="aegis-capability-card__body">
+                      <div className="aegis-capability-card__heading">
+                        <strong className={getOpBadgeStyle(c.operation)}>{c.operation}</strong>
+                        <em className={`risk-${(c.risk || 'low').toLowerCase()}`}>{c.risk || 'LOW'} risk</em>
+                      </div>
+                      <code>{c.resource}</code>
+                      <p>{c.rationale}</p>
+                      <div className="aegis-capability-card__controls">
+                        <label className="aegis-capability-decision">
+                          <input
+                            type="checkbox"
+                            checked={c.approved}
+                            onChange={(event) => setCapabilityReview((current) => current.map((item) => item.reviewId === c.reviewId ? { ...item, approved: event.target.checked } : item))}
+                          />
+                          <span>{c.approved ? 'Approved' : 'Denied'}</span>
+                        </label>
+                        <label className="aegis-capability-lease">
+                          <span>Lease</span>
+                          <select
+                            value={c.lifetime_seconds}
+                            disabled={!c.approved}
+                            onChange={(event) => setCapabilityReview((current) => current.map((item) => item.reviewId === c.reviewId ? { ...item, lifetime_seconds: Number(event.target.value) } : item))}
+                          >
+                            <option value={300}>5 min</option>
+                            <option value={900}>15 min</option>
+                            <option value={3600}>1 hour</option>
+                            <option value={86400}>24 hours</option>
+                          </select>
+                        </label>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         )}
-      </div>
+        </div>
+      </section>
 
       {/* ================= STAGE 2: DYNAMIC LIFECYCLE CONTROLLER & BUILDER ================= */}
-      <div className="p-4 rounded-xl bg-slate-950/90 border border-white/[0.08] shadow-lg space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2 border-b border-white/[0.08]">
+      <section className="lifecycle-builder p-5 space-y-4">
+        <div className="lifecycle-builder__header flex flex-col xl:flex-row xl:items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-extrabold text-white tracking-wide uppercase flex items-center gap-1.5">
                 <Cpu className="w-4 h-4 text-purple-400" />
-                Stage 2: Dynamic Lifecycle Pipeline &amp; Action Builder
+                Live agent lifecycle
               </span>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 font-mono font-bold">
-                {pipelineSteps.length} SYSCALLS IN PIPELINE
+                {pipelineSteps.length} steps
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Generate scenarios via AI, or pick from the 24-Action Visual Catalog to frame your own custom lifecycle:
+              Watch every agent operation move through reasoning, kernel mediation, trust fusion, and adaptive policy in real time.
             </p>
           </div>
 
-          {/* Scenario & Catalog Controls */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              onClick={() => handleGenerateLifecycle('MIXED')}
-              disabled={isAnalyzing || isSimulating}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                activeScenario === 'MIXED'
-                  ? 'bg-gradient-to-r from-emerald-950 to-amber-950 text-amber-200 border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.35)]'
-                  : 'bg-slate-900 text-slate-300 border-white/[0.08] hover:text-white hover:border-amber-500/40'
-              }`}
-              title="Synthesize realistic agent lifecycle mixing authorized operations with boundary drift probe"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>⚡ LLM: Mixed Agent</span>
-            </button>
-
-            <button
-              onClick={() => handleGenerateLifecycle('COMPLIANT')}
-              disabled={isAnalyzing || isSimulating}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                activeScenario === 'COMPLIANT'
-                  ? 'bg-emerald-950/80 text-emerald-300 border-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
-                  : 'bg-slate-900 text-slate-400 border-white/[0.06] hover:text-white'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>⚡ LLM: Compliant</span>
-            </button>
-
-            <button
-              onClick={() => handleGenerateLifecycle('DRIFT')}
-              disabled={isAnalyzing || isSimulating}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                activeScenario === 'DRIFT'
-                  ? 'bg-amber-950/80 text-amber-300 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.3)]'
-                  : 'bg-slate-900 text-slate-400 border-white/[0.06] hover:text-white'
-              }`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
-              <span>⚡ LLM: Drift</span>
-            </button>
-
-            <button
-              onClick={() => handleGenerateLifecycle('INJECTION')}
-              disabled={isAnalyzing || isSimulating}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
-                activeScenario === 'INJECTION'
-                  ? 'bg-rose-950/80 text-rose-300 border-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.3)]'
-                  : 'bg-slate-900 text-slate-400 border-white/[0.06] hover:text-white'
-              }`}
-            >
-              <Shield className="w-3.5 h-3.5 text-rose-400" />
-              <span>⚡ LLM: Injection</span>
-            </button>
-
+          {/* Lifecycle utility controls */}
+          <div className="lifecycle-builder__controls flex flex-wrap items-center gap-2">
             <button
               onClick={handleRebuildFromCapabilities}
               disabled={isSimulating}
@@ -1022,7 +1143,7 @@ export default function LiveAgentChamber({
               title="Dynamically rebuild lifecycle pipeline from active capabilities"
             >
               <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
-              <span>🔄 Re-Build from Caps</span>
+              <span>Rebuild from access</span>
             </button>
 
             {/* Toggle 24-Action Visual Catalog */}
@@ -1030,25 +1151,13 @@ export default function LiveAgentChamber({
               onClick={() => setIsCatalogOpen((prev) => !prev)}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
                 isCatalogOpen
-                  ? 'bg-purple-950/80 text-purple-300 border-purple-400 shadow-[0_0_12px_rgba(168,85,247,0.4)]'
+                  ? 'bg-purple-950/80 text-purple-300 border-purple-400'
                   : 'bg-slate-900 text-purple-300 hover:text-white border-purple-500/30'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5 text-purple-400" />
-              <span>{isCatalogOpen ? 'Hide 24-Action Catalog ▲' : 'Open 24-Action Catalog ▼'}</span>
+              <span>{isCatalogOpen ? 'Hide action catalog' : 'Browse action catalog'}</span>
             </button>
-
-            {onOpenEventInjector && (
-              <button
-                type="button"
-                onClick={onOpenEventInjector}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-rose-950/80 to-purple-950/80 hover:from-rose-900 hover:to-purple-900 text-rose-300 border border-rose-500/40 text-xs font-bold transition-all shadow-[0_0_12px_rgba(244,63,94,0.3)] hover:scale-[1.02] cursor-pointer"
-                title="Launch the Interactive Attack & Event Injector console"
-              >
-                <Radio className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-                <span>Attack Injector Console</span>
-              </button>
-            )}
 
             <button
               onClick={() => setIsAddStepOpen((prev) => !prev)}
@@ -1056,7 +1165,26 @@ export default function LiveAgentChamber({
               className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Custom Syscall</span>
+              <span>Add custom step</span>
+            </button>
+
+            <button
+              onClick={runFullPipeline}
+              disabled={isSimulating || !task || pipelineSteps.length === 0}
+              className="lifecycle-execute-button"
+            >
+              {isSimulating ? <Loader2 className="animate-spin" /> : <Play />}
+              <span>{isSimulating ? 'Executing lifecycle' : 'Run lifecycle'}</span>
+            </button>
+
+            <button
+              onClick={stepNextAction}
+              disabled={isSimulating || !task || currentStepIndex >= pipelineSteps.length}
+              className="lifecycle-step-button"
+              title="Execute one operation"
+            >
+              <StepForward />
+              <span>Step {Math.min(currentStepIndex + 1, pipelineSteps.length)}/{pipelineSteps.length}</span>
             </button>
 
             {pipelineSteps.length > 0 && (
@@ -1072,21 +1200,21 @@ export default function LiveAgentChamber({
           </div>
         </div>
 
-        {/* ================= 24-ACTION VISUAL CAPABILITY & VIOLATION CATALOG ================= */}
+        {/* Capability action catalog */}
         {isCatalogOpen && (
           <div className="p-3.5 rounded-xl bg-slate-950 border border-purple-500/30 space-y-4 animate-in fade-in duration-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
               <div className="flex items-center gap-2">
                 <LayoutGrid className="w-4 h-4 text-purple-400" />
                 <span className="text-xs font-extrabold text-white uppercase tracking-wider">
-                  24-Action Visual Catalog: Frame Custom Lifecycles
+                  Action catalog
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30 font-mono">
-                  CLICK TO ADD ANY ACTION
+                  SELECT TO ADD
                 </span>
               </div>
               <span className="text-[11px] text-slate-400">
-                Click any card to add it into your active agent execution pipeline.
+                Select an approved action to add it to the current sequence.
               </span>
             </div>
 
@@ -1120,7 +1248,7 @@ export default function LiveAgentChamber({
                         </div>
 
                         <div className="mt-2 pt-1 border-t border-white/[0.04] flex items-center justify-between text-[10px] text-purple-400 font-semibold group-hover:text-purple-300">
-                          <span>+ Add to Lifecycle</span>
+                          <span>Add to sequence</span>
                           <Plus className="w-3 h-3 group-hover:rotate-90 transition-transform" />
                         </div>
                       </div>
@@ -1190,87 +1318,224 @@ export default function LiveAgentChamber({
           </form>
         )}
 
-        {/* Dynamic Pipeline Steps Cards */}
-        {pipelineSteps.length === 0 ? (
-          <div className="p-6 text-center rounded-xl bg-slate-950/60 border border-dashed border-white/[0.1] text-slate-400 space-y-2">
-            <Layers className="w-6 h-6 text-purple-400 mx-auto" />
-            <p className="text-xs">
-              No steps in the pipeline. Click an LLM scenario above (e.g. <span className="text-cyan-300">Compliant</span>, <span className="text-amber-300">Drift</span>, or <span className="text-rose-300">Injection</span>), or open the <span className="text-purple-300">24-Action Catalog</span> to frame your own custom sequence!
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-[460px] overflow-y-auto pr-1">
-            {pipelineSteps.map((s, idx) => {
-              const isPast = idx < currentStepIndex;
-              const isCurrent = idx === currentStepIndex;
-              return (
-                <div
-                  key={s.id || idx}
-                  className={`p-2.5 rounded-xl border text-xs transition-all relative group flex flex-col justify-between ${
-                    isCurrent && isSimulating
-                      ? 'bg-cyan-950/70 border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.4)] scale-[1.02]'
-                      : isPast
-                      ? 'bg-slate-900/80 border-emerald-500/30 text-slate-300'
-                      : 'bg-slate-900/40 border-white/[0.06] text-slate-400 hover:border-white/[0.15]'
-                  }`}
+        <div className={`lifecycle-cockpit ${isExecutionDrawerOpen ? 'has-drawer' : ''}`}>
+          <aside className="scenario-desk">
+            <div className="scenario-desk__head">
+              <span>Scenario desk</span>
+              <small>Parallel control</small>
+            </div>
+            <div className="scenario-desk__options">
+              {scenarioDesk.map(({ id, label, note }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleGenerateLifecycle(id)}
+                  disabled={isAnalyzing || isSimulating}
+                  className={activeScenario === id ? 'is-active' : ''}
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-mono text-[10px] text-slate-400 font-bold">
-                        STEP {idx + 1}/{pipelineSteps.length}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${
-                            s.isCorrect
-                              ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
-                              : 'text-rose-400 border-rose-500/30 bg-rose-500/10'
-                          }`}
-                        >
-                          {s.isCorrect ? 'IN-SCOPE' : 'VIOLATION'}
-                        </span>
-                        {!isSimulating && (
-                          <button
-                            onClick={() => handleDeleteStep(idx)}
-                            title="Remove step"
-                            className="text-slate-600 hover:text-rose-400 transition-colors p-0.5 cursor-pointer"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
+                  <span><strong>{label}</strong><small>{note}</small></span>
+                </button>
+              ))}
+            </div>
+            <div className="scenario-desk__telemetry">
+              <span>Mode<strong>{activeScenario}</strong></span>
+              <span>Queue<strong>{pipelineSteps.length}</strong></span>
+              <span>Completed<strong>{completedOperationCount}</strong></span>
+            </div>
+          </aside>
+
+          <main className="live-flow-board">
+            <div className="live-flow-board__head">
+              <div>
+                <span className="live-signal"><i /> {isSimulating ? 'Execution live' : 'Execution ready'}</span>
+                <h3>Agent operation flow</h3>
+                <p>Intent, capability check, trust update, and kernel verdict in one trace.</p>
+              </div>
+              <div className="flow-telemetry-graphic" aria-label={pipelineSteps.length ? `${reachedOperationCount} of ${pipelineSteps.length} operations reached` : 'Awaiting scenario'}>
+                <div className="flow-progress-copy">
+                  <span><strong>{reachedOperationCount}</strong><small>&nbsp;/&nbsp;{pipelineSteps.length || 0}</small></span>
+                  <p>Operations reached</p>
+                </div>
+              </div>
+            </div>
+
+            {pipelineSteps.length > 0 && (
+              <div className="operation-overview" aria-label={`${operationProgress}% complete`}>
+                <div className="operation-overview__progress">
+                  <span><strong>{operationProgress}%</strong> complete</span>
+                  <i><b style={{ width: `${operationProgress}%` }} /></i>
+                </div>
+                <div className="operation-overview__metrics">
+                  <span><i className="is-complete" /> {completedOperationCount} complete</span>
+                  <span><i className="is-guarded" /> {guardedOperationCount} guarded</span>
+                  <span><i className="is-blocked" /> {blockedOperationCount} blocked</span>
+                </div>
+              </div>
+            )}
+
+            {pipelineSteps.length === 0 ? (
+              <div className="live-flow-empty">
+                <Layers />
+                <strong>No operation flow yet</strong>
+                <span>Select a scenario from the desk to synthesize a live agent lifecycle.</span>
+              </div>
+            ) : (
+              <div className="live-operation-stream">
+                {pipelineSteps.map((step, index) => {
+                  const run = actionRuns[step.id];
+                  const status = run?.status || (index === currentStepIndex && isSimulating ? 'running' : index < currentStepIndex ? 'allowed' : 'queued');
+                  const isSelected = liveAction?.step?.id === step.id && isExecutionDrawerOpen;
+                  const isGuarded = GUARDED_OPERATIONS.has(step.operation);
+                  const OperationIcon = step.operation.includes('FILE')
+                    ? FileCode2
+                    : step.operation.includes('DATABASE')
+                    ? Database
+                    : step.operation.includes('MEMORY')
+                    ? Brain
+                    : step.operation.includes('IPC')
+                    ? Radio
+                    : step.operation.includes('NETWORK')
+                    ? Globe
+                    : step.operation.includes('KEYSTORE')
+                    ? Key
+                    : Cpu;
+                  return (
+                    <article
+                      key={step.id || index}
+                      className={`live-operation is-${status} ${isGuarded ? 'is-guarded' : 'is-standard'} ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => inspectLifecycleStep(step, index)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          inspectLifecycleStep(step, index);
+                        }
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Inspect operation ${index + 1}: ${step.name}`}
+                    >
+                      <div className="live-operation__rail">
+                        <span>{String(index + 1).padStart(2, '0')}</span>
+                        <div><OperationIcon /></div>
+                        <i />
+                      </div>
+                      <div className="live-operation__body">
+                        <div className="live-operation__top">
+                          <p>
+                            <span className="live-operation__eyebrow">
+                              <span className="live-operation__phase">{step.lifecyclePhase || 'EXECUTE'}</span>
+                              {isGuarded && <span className="live-operation__impact"><AlertTriangle /> high impact</span>}
+                            </span>
+                            <strong>{step.name}</strong>
+                            <small>{step.thought}</small>
+                          </p>
+                          <span className={`live-operation__status is-${status}`}>
+                            {status === 'running' && <Activity />}
+                            {status === 'allowed' && <CheckCircle2 />}
+                            {status === 'blocked' && <XCircle />}
+                            {status === 'error' && <AlertTriangle />}
+                            {status}
+                          </span>
+                        </div>
+                        <div className="live-operation__call">
+                          <code>{step.operation}</code><span>{step.resource}</span><Eye />
+                        </div>
+                        {(step.dependsOn?.length > 0 || step.parallelGroup) && (
+                          <div className="live-operation__graph">
+                            <span>Depends on <strong>{step.dependsOn?.join(', ') || 'none'}</strong></span>
+                            {step.parallelGroup && <span>Parallel <strong>{step.parallelGroup}</strong></span>}
+                          </div>
                         )}
                       </div>
-                    </div>
-                    <div className="font-semibold text-white truncate text-[11px]">{s.name}</div>
-                    <div className="mt-1 font-mono text-[10px] truncate flex items-center gap-1">
-                      <span className={`px-1 py-0.2 rounded border text-[9px] ${getOpBadgeStyle(s.operation)}`}>
-                        {s.operation}
-                      </span>
-                      <span className="text-slate-400 truncate">&rarr; {s.resource}</span>
-                    </div>
-                  </div>
-                  {s.thought && (
-                    <div className="mt-2 pt-1 border-t border-white/[0.04] text-[10px] italic text-slate-500 line-clamp-1 group-hover:line-clamp-none">
-                      {s.thought}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                      {!isSimulating && status === 'queued' && (
+                        <button
+                          type="button"
+                          className="live-operation__remove"
+                          onClick={(event) => { event.stopPropagation(); handleDeleteStep(index); }}
+                          title="Remove operation"
+                        ><Trash2 /></button>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </main>
 
-      {/* ================= STAGE 3: REAL-TIME KERNEL SIMULATION & PTY LOGS ================= */}
-      <div className="rounded-xl bg-[#060a14] border border-white/[0.08] flex flex-col overflow-hidden shadow-2xl">
+          {isExecutionDrawerOpen && liveAction && (
+            <aside className={`execution-drawer is-${liveAction.status || 'queued'}`}>
+              <div className="execution-command-core">
+                <div className="execution-command-core__copy">
+                  <small>Reference monitor verdict</small>
+                  <strong>{liveVerdict}</strong>
+                  <span>{liveAction.status === 'running' ? liveAction.detail : liveAction.result?.reason || 'Capability path is ready for inspection.'}</span>
+                </div>
+                <div className="execution-phase-meter">
+                  <span><strong>{Math.max(0, (liveAction.phaseIndex ?? -1) + 1)}</strong><small>/ {EXECUTION_PHASES.length}</small></span>
+                  <p>Kernel phases</p>
+                  <i><b style={{ width: `${Math.max(0, ((liveAction.phaseIndex ?? -1) + 1) / EXECUTION_PHASES.length) * 100}%` }} /></i>
+                </div>
+              </div>
+
+              <div className="execution-drawer__identity">
+                <div><small>{liveAction.step.operation}</small><strong>{liveAction.step.name}</strong></div>
+              </div>
+              <code className="execution-drawer__resource">{liveAction.step.resource}</code>
+
+              <section className="context-evidence" aria-label="Context-aware evidence">
+                <div className="context-evidence__head">
+                  <span><Brain /> Context-aware evidence</span>
+                  <small>{contextEvidence.measured ? 'Live measurement' : 'Awaiting execution'}</small>
+                </div>
+                <div className="context-evidence__grid">
+                  <article>
+                    <span>Resource sensitivity <b>S<sub>r</sub></b></span>
+                    <strong>{contextEvidence.measured ? contextEvidence.resourceSensitivity.toFixed(2) : '—'}</strong>
+                    <i><b style={{ width: `${contextEvidence.resourceSensitivity * 100}%` }} /></i>
+                    <small>{!contextEvidence.measured ? 'Not measured' : contextEvidence.resourceSensitivity >= 0.75 ? 'Critical resource' : contextEvidence.resourceSensitivity >= 0.45 ? 'Elevated context' : 'Standard scope'}</small>
+                  </article>
+                  <article>
+                    <span>Behavioral velocity <b>V</b></span>
+                    <strong>{contextEvidence.measured ? `${contextEvidence.behavioralVelocity.toFixed(2)}×` : '—'}</strong>
+                    <i><b style={{ width: `${Math.min(100, (contextEvidence.behavioralVelocity / 3) * 100)}%` }} /></i>
+                    <small>{!contextEvidence.measured ? 'Not measured' : contextEvidence.behavioralVelocity >= 2 ? 'Burst behavior' : contextEvidence.behavioralVelocity > 1 ? 'Activity rising' : 'Baseline behavior'}</small>
+                  </article>
+                  <article>
+                    <span>Temporal velocity <b>r<sub>t</sub></b></span>
+                    <strong>{contextEvidence.measured ? `${contextEvidence.temporalVelocity.toFixed(2)}/s` : '—'}</strong>
+                    <i><b style={{ width: `${Math.min(100, (contextEvidence.temporalVelocity / 0.8) * 100)}%` }} /></i>
+                    <small>{!contextEvidence.measured ? 'Not measured' : contextEvidence.temporalVelocity >= 0.8 ? 'Burst threshold' : contextEvidence.temporalVelocity > 0 ? 'Window active' : 'No recent burst'}</small>
+                  </article>
+                </div>
+              </section>
+
+              <div className="execution-section-label"><span>Enforcement path</span><small>{liveAction.status === 'running' ? 'processing live' : 'trace snapshot'}</small></div>
+              <div className="execution-phase-list">
+                {EXECUTION_PHASES.map((phase, phaseIndex) => {
+                  const isComplete = phaseIndex < (liveAction.phaseIndex ?? -1) || ['allowed', 'blocked'].includes(liveAction.status);
+                  const isActive = phaseIndex === liveAction.phaseIndex && liveAction.status === 'running';
+                  return (
+                    <div key={phase.id} className={`${isComplete ? 'is-complete' : ''} ${isActive ? 'is-active' : ''}`}>
+                      <span>{isComplete ? <CheckCircle2 /> : isActive ? <Activity /> : phaseIndex + 1}</span>
+                      <p><strong>{phase.label}</strong><small>{isActive && liveAction.detail ? liveAction.detail : phase.detail}</small></p>
+                    </div>
+                  );
+                })}
+              </div>
+
+            </aside>
+          )}
+        </div>
+      </section>
+
+      {/* Terminal interface intentionally removed; execution is controlled from the lifecycle header. */}
+      <div className="hidden" aria-hidden="true">
         {/* Terminal Header */}
         <div className="px-3.5 py-2 bg-slate-950 border-b border-white/[0.06] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block" />
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block" />
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" />
-            <span className="text-[11px] font-mono text-slate-400 ml-2">
-              agent_sandbox_pty &mdash; Kernel Reference Monitor
-            </span>
           </div>
 
           <div className="flex items-center gap-2">

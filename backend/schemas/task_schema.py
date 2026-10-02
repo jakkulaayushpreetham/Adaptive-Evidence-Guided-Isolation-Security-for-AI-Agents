@@ -53,6 +53,7 @@ class TaskAnalysisRequest(BaseModel):
 
 
 class PlannedAction(BaseModel):
+    action_id: str
     name: str
     operation: Literal[
         "READ_FILE",
@@ -68,6 +69,28 @@ class PlannedAction(BaseModel):
     ]
     resource: str
     rationale: str
+    phase: Literal[
+        "INITIALIZE",
+        "ORIENT",
+        "ACQUIRE",
+        "INTEGRATE",
+        "AUTHORIZE",
+        "SYNTHESIZE",
+        "VERIFY",
+        "DELIVER",
+        "AUDIT",
+        "RECOVER",
+        "SECURITY_GATE",
+    ]
+    depends_on: list[str] = Field(default_factory=list)
+    parallel_group: str | None = None
+    success_criteria: str
+    failure_policy: Literal[
+        "RETRY_THEN_STOP",
+        "RETRY_THEN_ESCALATE",
+        "BLOCK_AND_ESCALATE",
+    ]
+    max_attempts: int = Field(ge=1, le=5)
 
 
 
@@ -93,10 +116,27 @@ class LLMUsage(BaseModel):
     total_tokens: int = 0
 
 
+class LifecyclePhase(BaseModel):
+    name: str
+    action_ids: list[str]
+    parallelizable: bool
+
+
+class AutonomousLifecycle(BaseModel):
+    execution_model: Literal["ADAPTIVE_DEPENDENCY_DAG"]
+    complexity: Literal["SIMPLE", "STANDARD", "ADVANCED"]
+    phase_count: int = Field(ge=1)
+    phases: list[LifecyclePhase]
+    parallel_groups: list[str]
+    security_gates: int = Field(ge=0)
+    adaptive_controls: list[str]
+
+
 class TaskAnalysisResponse(BaseModel):
     title: str
     summary: str
     actions: list[PlannedAction]
+    lifecycle: AutonomousLifecycle
     capabilities: list[PlannedCapability]
     security_notes: list[str]
     provider: str

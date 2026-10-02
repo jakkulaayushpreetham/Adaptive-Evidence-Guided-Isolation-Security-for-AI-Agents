@@ -17,7 +17,11 @@ Create a local `.env` from `.env.example` and set:
 
 ```dotenv
 OLLAMA_ENABLED=true
-OLLAMA_MODEL=qwen3:4b
+OLLAMA_MODEL=qwen3:1.7b
+OLLAMA_CONTEXT_TOKENS=4096
+OLLAMA_MAX_OUTPUT_TOKENS=650
+OLLAMA_KEEP_ALIVE=30m
+OLLAMA_WARMUP=true
 OPENAI_API_KEY=your_new_project_key
 OPENAI_MODEL=gpt-4o-mini
 OPENAI_TIMEOUT_SECONDS=45
@@ -25,4 +29,4 @@ GEMINI_API_KEY=your_gemini_key
 GEMINI_MODEL=gemini-3.8-flash
 ```
 
-Keep `.env` local; it is ignored by Git. Install the backend dependencies with `pip install -r requirements.txt`, then launch the backend and frontend normally. With `OLLAMA_ENABLED=true`, the planner first uses the local Ollama model (and therefore a supported NVIDIA GPU), then falls back to OpenAI/Gemini if the local runtime is unavailable. LangChain is not required.
+Keep `.env` local; it is ignored by Git. Install the backend dependencies with `pip install -r requirements.txt`, run `ollama pull qwen3:1.7b`, then launch the backend and frontend normally. With `OLLAMA_ENABLED=true`, the planner preloads the compact model, keeps it resident for 30 minutes, uses the local Ollama GPU path first, and falls back to OpenAI/Gemini if the local runtime is unavailable. LangChain is not required.

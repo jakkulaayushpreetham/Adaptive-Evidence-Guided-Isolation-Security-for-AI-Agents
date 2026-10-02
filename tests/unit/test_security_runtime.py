@@ -74,7 +74,38 @@ def test_security_runtime_unauthorized_operation():
     )
 
     assert result.authorization.decision is Decision.DENY
-    # Unauthorized network gives (0.10, 0.60, 0.30) => threshold for restricted is 0.60
-    assert result.security_state is SecurityState.RESTRICTED
+    # A first ordinary denial is blocked but observed without destructive revocation.
+    assert result.security_state is SecurityState.NORMAL
     assert result.untrustworthy == pytest.approx(0.60)
+    assert result.telemetry["policy_action"] == "OBSERVE"
+    assert result.telemetry["total_violations"] == 1
     assert not result.isolation_required
+
+
+def test_security_runtime_escalates_repeated_violations_gradually():
+    runtime, _ = build_runtime()
+
+    first = runtime.evaluate(
+        agent_id="AGENT-002",
+        task_id="TASK-002",
+        operation=Operation.NETWORK,
+        resource="https://outside.invalid/first",
+    )
+    second = runtime.evaluate(
+        agent_id="AGENT-002",
+        task_id="TASK-002",
+        operation=Operation.NETWORK,
+        resource="https://outside.invalid/second",
+    )
+    third = runtime.evaluate(
+        agent_id="AGENT-002",
+        task_id="TASK-002",
+        operation=Operation.NETWORK,
+        resource="https://outside.invalid/third",
+    )
+
+    assert first.telemetry["policy_action"] == "OBSERVE"
+    assert second.security_state is SecurityState.RESTRICTED
+    assert second.telemetry["policy_action"] == "RESTRICT"
+    assert third.security_state is SecurityState.CRITICAL
+    assert third.telemetry["policy_action"] == "CONTAIN"

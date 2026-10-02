@@ -60,7 +60,7 @@ def test_dynamic_adaptive_os_lifecycle():
     assert res1.authorization.allowed
     assert res1.security_state is SecurityState.NORMAL
 
-    # 2. Unauthorized write triggers RESTRICTED state
+    # 2. First ordinary violation is blocked and observed without revocation
     res2 = runtime.evaluate(
         agent_id=agent_id,
         task_id=task_id,
@@ -68,7 +68,18 @@ def test_dynamic_adaptive_os_lifecycle():
         resource="/etc/hosts",
     )
     assert not res2.authorization.allowed
-    assert res2.security_state is SecurityState.RESTRICTED
+    assert res2.security_state is SecurityState.NORMAL
+    assert res2.telemetry["policy_action"] == "OBSERVE"
+
+    # A second correlated violation escalates to RESTRICTED probation.
+    res3 = runtime.evaluate(
+        agent_id=agent_id,
+        task_id=task_id,
+        operation=Operation.WRITE_FILE,
+        resource="/etc/passwd",
+    )
+    assert not res3.authorization.allowed
+    assert res3.security_state is SecurityState.RESTRICTED
 
     # 3. Sustained compliance: 4 valid read operations in restricted envelope
     for i in range(4):

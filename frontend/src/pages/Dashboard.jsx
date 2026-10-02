@@ -12,10 +12,8 @@ import RevocationPanel from '../components/RevocationPanel';
 import IncidentTimeline from '../components/IncidentTimeline';
 import AgentStatus from '../components/AgentStatus';
 import DemoControls from '../components/DemoControls';
-import EventInjectorDrawer from '../components/EventInjectorDrawer';
 import LiveAgentChamber from '../components/LiveAgentChamber';
-import StickyPipelineFlow from '../components/StickyPipelineFlow';
-import { Shield, RefreshCw, Cpu, Activity, ShieldCheck, Database, Layers, Radio, Brain, Zap } from 'lucide-react';
+import { Shield, RefreshCw, Cpu, Activity, ShieldCheck, Database, Layers, Brain, Zap } from 'lucide-react';
 
 export default function Dashboard() {
   const [task, setTask] = useState(null);
@@ -32,7 +30,6 @@ export default function Dashboard() {
   const [wsConnected, setWsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isRunningTask, setIsRunningTask] = useState(false);
-  const [isEventDrawerOpen, setIsEventDrawerOpen] = useState(false);
   const [activeConsoleMode, setActiveConsoleMode] = useState('chamber'); // 'chamber' | 'deck'
 
   // Master Sticky Pipeline Flow State (Visible throughout page scroll)
@@ -323,7 +320,9 @@ export default function Dashboard() {
       setTimeout(() => {
         handleUpdatePipeline('POLICY_ENGINE', {
           message:
-            result.security_state === 'RESTRICTED'
+            result.policy_action === 'OBSERVE'
+              ? `[ADAPTIVE OBSERVATION] Request blocked without revocation. Strike ${result.total_violations || 1}; more evidence is required before restricting authority.`
+              : result.security_state === 'RESTRICTED'
               ? '[DYNAMIC REVOCATION] Threshold exceeded! Policy Engine transitioned state to RESTRICTED. WRITE_FILE revoked in real time!'
               : result.security_state === 'CRITICAL'
               ? '[CRITICAL CONTAINMENT] Multi-violation detected! Zero-trust container lockdown activated!'
@@ -385,32 +384,29 @@ export default function Dashboard() {
           <span>{wsConnected ? 'Telemetry connected' : 'Connecting telemetry'}</span>
         </div>
       </section>
-      {/* Sleek Sub-Header HUD Bar (Console Switcher & System Telemetry) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-0.5">
+      {/* Attached workspace navigation and active console */}
+      <section className="console-workspace">
+      <div className="console-workspace__bar">
         <div className="flex flex-wrap items-center gap-3">
           {/* Console Mode Switcher */}
-          <div className="flex items-center bg-slate-900/90 p-0.5 rounded-xl border border-white/[0.08] shadow-inner">
+          <div className="console-workspace__tabs" role="tablist" aria-label="Agent workspace">
             <button
               onClick={() => setActiveConsoleMode('chamber')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeConsoleMode === 'chamber'
-                  ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-[0_0_12px_rgba(6,182,212,0.4)]'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              role="tab"
+              aria-selected={activeConsoleMode === 'chamber'}
+              className={activeConsoleMode === 'chamber' ? 'is-active' : ''}
             >
               <Brain className="w-3.5 h-3.5" />
-              <span>Live Agent Sandbox</span>
+              <span><strong>Task control</strong><small>Plan, authorize, execute</small></span>
             </button>
             <button
               onClick={() => setActiveConsoleMode('deck')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeConsoleMode === 'deck'
-                  ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-[0_0_12px_rgba(168,85,247,0.4)]'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              role="tab"
+              aria-selected={activeConsoleMode === 'deck'}
+              className={activeConsoleMode === 'deck' ? 'is-active' : ''}
             >
               <Zap className="w-3.5 h-3.5" />
-              <span>Scenario Deck</span>
+              <span><strong>Scenario lab</strong><small>Test policy responses</small></span>
             </button>
           </div>
 
@@ -443,14 +439,6 @@ export default function Dashboard() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => setIsEventDrawerOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white text-xs font-bold transition-all shadow-[0_0_18px_rgba(168,85,247,0.4)] hover:scale-[1.03] cursor-pointer border border-white/20"
-          >
-            <Radio className="w-3.5 h-3.5 text-cyan-200 animate-pulse" />
-            <span>Interactive Attack &amp; Event Injector</span>
-          </button>
-
           <AgentStatus
             wsConnected={wsConnected}
             securityState={securityState}
@@ -468,15 +456,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ================= MASTER STICKY KERNEL DEFENSE PIPELINE FLOW (Visible even when scrolling down) ================= */}
-      <StickyPipelineFlow
-        activeStage={pipelineStage}
-        stageDetail={stageDetail}
-        securityState={securityState}
-        trust={trust}
-      />
-
       {/* Flagship Interactive Engine: Live Autonomous Agent Chamber OR Scenario Deck */}
+      <div className="console-workspace__view" role="tabpanel">
       {activeConsoleMode === 'chamber' ? (
         <LiveAgentChamber
           task={task}
@@ -485,7 +466,6 @@ export default function Dashboard() {
           onSimulateOperation={handleSimulateAttack}
           onRunNormalTask={handleRunNormalTask}
           onResetDemo={handleResetDemo}
-          onOpenEventInjector={() => setIsEventDrawerOpen(true)}
           securityState={securityState}
           trust={trust}
           activePipelineStage={pipelineStage}
@@ -497,12 +477,13 @@ export default function Dashboard() {
           onRunNormalTask={handleRunNormalTask}
           onSimulateAttack={handleSimulateAttack}
           onResetDemo={handleResetDemo}
-          onOpenEventInjector={() => setIsEventDrawerOpen(true)}
           isTaskActive={Boolean(task)}
           isRunning={isRunningTask}
           isCritical={securityState === 'CRITICAL'}
         />
       )}
+      </div>
+      </section>
 
       {/* High-Impact 2-Column Responsive Command Center Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
@@ -562,27 +543,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Slide-over Interactive Attack & Event Injection Console */}
-      <EventInjectorDrawer
-        isOpen={isEventDrawerOpen}
-        onClose={() => setIsEventDrawerOpen(false)}
-        task={task}
-        onSimulateOperation={handleSimulateAttack}
-        isRunning={isRunningTask}
-      />
-
-      {/* Persistent Floating Trigger: Interactive Attack & Event Injector */}
-      <div className="fixed bottom-5 right-5 z-40">
-        <button
-          onClick={() => setIsEventDrawerOpen(true)}
-          className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-extrabold text-xs shadow-[0_6px_25px_rgba(168,85,247,0.55)] border border-white/25 hover:scale-105 transition-all cursor-pointer backdrop-blur-md group"
-          title="Open the Interactive Attack & Event Injector console"
-        >
-          <Radio className="w-4 h-4 text-cyan-200 animate-pulse group-hover:rotate-12 transition-transform" />
-          <span>⚡ Attack &amp; Event Injector</span>
-        </button>
-      </div>
     </div>
   );
 }
-

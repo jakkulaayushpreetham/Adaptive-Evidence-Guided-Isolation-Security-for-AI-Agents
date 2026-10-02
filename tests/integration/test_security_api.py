@@ -28,6 +28,9 @@ def test_simulate_security_operation_and_events():
     assert res_read["allowed"] is True
     assert res_read["decision"] == "ALLOW"
     assert res_read["security_state"] == "NORMAL"
+    assert 0.1 <= res_read["resource_sensitivity"] <= 1.0
+    assert 1.0 <= res_read["behavioral_velocity"] <= 3.0
+    assert res_read["temporal_velocity"] >= 0.0
 
     # 3. Simulate unauthorized network request -> should be DENIED
     sim_net = client.post(
@@ -66,7 +69,7 @@ def test_simulate_security_operation_and_events():
     assert len(events) >= 3
 
 
-def test_simulate_fresh_violation_triggers_restricted_state():
+def test_simulate_fresh_violation_is_observed_before_restriction():
     # Fresh task without prior positive events
     task_res = client.post("/api/tasks", json={"description": "Fresh violation simulation"})
     assert task_res.status_code == 201
@@ -74,7 +77,7 @@ def test_simulate_fresh_violation_triggers_restricted_state():
     task_id = task_data["task_id"]
     agent_id = task_data["agent_id"]
 
-    # Single unauthorized network denial on clean state yields m(U)=0.60 -> RESTRICTED
+    # A single ordinary denial is contained without immediately destroying authority.
     sim_net = client.post(
         "/api/security/simulate",
         json={
@@ -88,5 +91,7 @@ def test_simulate_fresh_violation_triggers_restricted_state():
     res_net = sim_net.json()
     assert res_net["allowed"] is False
     assert res_net["decision"] == "DENY"
-    assert res_net["security_state"] == "RESTRICTED"
+    assert res_net["security_state"] == "NORMAL"
+    assert res_net["policy_action"] == "OBSERVE"
+    assert res_net["total_violations"] == 1
     assert res_net["untrustworthy"] >= 0.60

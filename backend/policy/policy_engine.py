@@ -38,6 +38,11 @@ class AdaptivePolicyEngine:
         self,
         trust_state: TrustState,
         current_state: SecurityState,
+        *,
+        violation: bool = False,
+        compliant_event: bool = False,
+        severe_violation: bool = False,
+        canary_tripped: bool = False,
     ) -> PolicyDecision:
 
         mass = trust_state.mass
@@ -48,6 +53,36 @@ class AdaptivePolicyEngine:
             uncertainty=mass.uncertainty,
             conflict=conflict,
         )
+
+        # A denied request is already contained by the reference monitor. Do not
+        # destroy useful authority on the first ordinary mistake as well. Apply a
+        # small hysteresis window so policy responds to a pattern, while canaries
+        # and destructive/high-impact attempts can still fail closed immediately.
+        if (
+            violation
+            and current_state is SecurityState.NORMAL
+            and not severe_violation
+            and not canary_tripped
+        ):
+            if trust_state.total_violations <= 1:
+                proposed_state = SecurityState.NORMAL
+                reason = (
+                    "Violation blocked; first-strike observation is active. "
+                    "No capability was revoked."
+                )
+            elif proposed_state is SecurityState.CRITICAL:
+                proposed_state = SecurityState.RESTRICTED
+                reason = (
+                    "Repeated violations crossed the restriction threshold; "
+                    "critical containment requires stronger or continuing evidence."
+                )
+
+        # Historic distrust can remain elevated for a while after a denial. A
+        # newly authorized operation must never escalate containment by itself;
+        # it either maintains probation or contributes toward recovery.
+        if compliant_event and proposed_state.value > current_state.value:
+            proposed_state = current_state
+            reason = "Verified compliant operation recorded; existing posture retained during observation."
 
         # Evaluate potential dynamic compliance-driven recovery
         if proposed_state.value < current_state.value:

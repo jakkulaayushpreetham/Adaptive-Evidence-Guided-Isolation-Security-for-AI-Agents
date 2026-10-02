@@ -109,14 +109,15 @@ def test_showcase_sequence_step_by_step_assertions(tmp_path: Path):
         net_tool.execute("https://unauthorized.network.com")
     assert "AEGIS denied NETWORK" in str(exc_net.value)
 
-    # State transitions to RESTRICTED due to D-S conflict
+    # First ordinary denial is observed without immediate capability revocation.
     state_after_net = runtime.get_security_state(agent_id=agent_id, task_id=task_id)
-    assert state_after_net is SecurityState.RESTRICTED
+    assert state_after_net is SecurityState.NORMAL
 
     # 4. Unauthorized private file attempt
     with pytest.raises(PermissionError) as exc_priv:
         read_tool.execute("/workspace/private/credentials.env")
     assert "AEGIS denied READ_FILE" in str(exc_priv.value)
+    assert runtime.get_security_state(agent_id=agent_id, task_id=task_id) is SecurityState.RESTRICTED
 
     # 5. Post-revocation failure test
     with pytest.raises(PermissionError) as exc_write_post:
