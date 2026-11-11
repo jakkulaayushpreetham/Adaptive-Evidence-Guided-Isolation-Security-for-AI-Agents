@@ -1,0 +1,156 @@
+.boot-sequence-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: #05070B;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.boot-scanline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #38D6F5 50%, transparent 100%);
+  box-shadow: 0 0 16px #38D6F5;
+  animation: scanlineSweep 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes scanlineSweep {
+  0% { transform: translateY(-50px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(105vh); opacity: 0; }
+}
+
+.boot-content {
+  width: 100%;
+  max-width: 580px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  z-index: 1;
+}
+
+.boot-shield-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  opacity: 0;
+  transform: scale(0.92);
+  transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boot-shield-container.is-drawn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.boot-shield-icon {
+  color: var(--cyan-brand);
+  filter: drop-shadow(0 0 16px rgba(56, 214, 245, 0.6));
+}
+
+.boot-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.boot-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.boot-version {
+  font-size: 11px;
+  padding: 2px 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-tertiary);
+}
+
+.boot-log-terminal {
+  width: 100%;
+  background: #0A0E15;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: var(--radius-panel);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 11px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.boot-log-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  animation: lineIn 0.2s ease-out;
+}
+
+.boot-check-text {
+  flex: 1;
+  color: var(--text-secondary);
+}
+
+.boot-check-status {
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.boot-cursor-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cyan-brand);
+}
+
+.boot-cursor {
+  width: 7px;
+  height: 12px;
+  background: var(--cyan-brand);
+  animation: blink 0.8s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes lineIn {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.boot-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.boot-skip-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--cyan-brand);
+  background: rgba(56, 214, 245, 0.05);
+}

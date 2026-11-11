@@ -80,17 +80,29 @@ class AutonomousAgent:
 
                 executed += 1
 
-            return AgentRunResult(
+            result = AgentRunResult(
                 completed=True,
                 executed_actions=executed,
             )
+            try:
+                from backend.audit.audit_log import get_audit_logger
+                get_audit_logger().finalize_execution(stop_reason="completed")
+            except Exception:
+                pass
+            return result
 
         except Exception as exc:
-            return AgentRunResult(
+            result = AgentRunResult(
                 completed=False,
                 executed_actions=executed,
                 error=str(exc),
             )
+            try:
+                from backend.audit.audit_log import get_audit_logger
+                get_audit_logger().finalize_execution(stop_reason=f"error: {exc}")
+            except Exception:
+                pass
+            return result
 
     @staticmethod
     def _summarize(text: str) -> str:

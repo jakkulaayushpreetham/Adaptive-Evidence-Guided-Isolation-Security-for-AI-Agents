@@ -1,0 +1,52 @@
+.aegis-gauge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.aegis-gauge-svg {
+  transform: rotate(0deg);
+  overflow: visible;
+}
+
+.gauge-track, .gauge-sec-track {
+  opacity: 0.7;
+}
+
+.gauge-value-arc {
+  transition: stroke-dashoffset var(--dur-normal) var(--ease-entrance), stroke var(--dur-normal) var(--ease-entrance);
+}
+
+.gauge-sec-val {
+  transition: stroke-dashoffset var(--dur-normal) var(--ease-entrance);
+}
+
+.aegis-gauge-center {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.gauge-center-val {
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.gauge-center-label {
+  font-size: var(--text-2xs);
+  color: var(--text-tertiary);
+  font-weight: var(--font-medium);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}

@@ -1,0 +1,141 @@
+.belief-triangle-card {
+  display: flex;
+  flex-direction: column;
+  height: 340px;
+  justify-content: space-between;
+}
+
+.triangle-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.triangle-title-group {
+  display: flex;
+  align-items: center;
+}
+
+.simplex-status {
+  font-size: var(--text-11);
+  color: var(--text-tertiary);
+}
+
+.triangle-canvas-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.simplex-svg {
+  overflow: visible;
+  max-height: 230px;
+}
+
+.simplex-perimeter {
+  fill: rgba(12, 16, 23, 0.6);
+  stroke: rgba(148, 163, 184, 0.25);
+  stroke-width: 1.5px;
+}
+
+.simplex-zone-critical {
+  fill: var(--danger-tint);
+  stroke: var(--danger-border);
+  stroke-dasharray: 2 2;
+}
+
+.simplex-zone-restricted {
+  fill: var(--caution-tint);
+  stroke: var(--caution-border);
+  stroke-dasharray: 2 2;
+}
+
+.simplex-grid-line {
+  stroke: rgba(148, 163, 184, 0.08);
+  stroke-width: 1px;
+}
+
+.simplex-trail-line {
+  fill: none;
+  stroke: var(--cyan-brand);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 2;
+  opacity: 0.6;
+}
+
+.simplex-trail-dot {
+  fill: var(--cyan-brand);
+}
+
+.simplex-current-dot {
+  fill: var(--cyan-brand);
+  stroke: #FFFFFF;
+  stroke-width: 1.5px;
+}
+
+.simplex-current-halo {
+  fill: none;
+  stroke: var(--cyan-brand);
+  stroke-width: 1px;
+  opacity: 0.4;
+  animation: haloPulse 2s infinite ease-out;
+}
+
+@keyframes haloPulse {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.simplex-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.label-theta {
+  fill: var(--uncertainty);
+}
+
+.label-trust {
+  fill: var(--trust);
+}
+
+.label-distrust {
+  fill: var(--danger);
+}
+
+.simplex-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-2);
+}
+
+.legend-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-zone::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+}
+
+.zone-normal::before {
+  background-color: var(--trust);
+}
+
+.zone-restricted::before {
+  background-color: var(--caution);
+}
+
+.zone-critical::before {
+  background-color: var(--danger);
+}

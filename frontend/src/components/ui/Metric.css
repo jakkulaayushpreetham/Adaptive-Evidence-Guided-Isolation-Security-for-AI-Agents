@@ -1,0 +1,98 @@
+.metric-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 80px;
+}
+
+.metric-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.metric-label {
+  font-size: var(--text-11);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+
+.metric-subvalue {
+  font-family: var(--font-mono);
+  font-size: var(--text-11);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-value {
+  font-size: var(--text-16);
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Status text colors */
+.metric-value.text-trust {
+  color: var(--trust);
+}
+
+.metric-value.text-caution {
+  color: var(--caution);
+}
+
+.metric-value.text-danger {
+  color: var(--danger);
+}
+
+/* Inline Threshold Bar with Ticks */
+.threshold-bar-container {
+  margin-top: 4px;
+}
+
+.threshold-track {
+  height: 4px;
+  background-color: var(--surface-2);
+  border-radius: var(--radius-control);
+  position: relative;
+  overflow: visible;
+}
+
+.threshold-fill {
+  height: 100%;
+  border-radius: var(--radius-control);
+  background-color: var(--accent);
+  transition: width var(--transition-fast);
+}
+
+.threshold-fill.fill-trust {
+  background-color: var(--trust);
+}
+
+.threshold-fill.fill-caution {
+  background-color: var(--caution);
+}
+
+.threshold-fill.fill-danger {
+  background-color: var(--danger);
+}
+
+.threshold-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  z-index: 2;
+}
+
+.tick-restrict {
+  background-color: var(--caution);
+}
+
+.tick-critical {
+  background-color: var(--danger);
+}

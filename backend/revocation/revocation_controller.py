@@ -144,6 +144,21 @@ class RevocationController:
             if cap.is_attenuated:
                 cap.restore_attenuation()
                 restored.append(cap)
+                try:
+                    from backend.audit.audit_log import get_audit_logger
+                    get_audit_logger().log_event(
+                        event_type="RESTORED",
+                        capability_name=cap.operation.value,
+                        target_resource=cap.resource,
+                        actor=f"agent:{agent_id}",
+                        trigger_rule="POLICY_HEALING_RESTORATION",
+                        reason="Compliance streak satisfied; capability restored",
+                        severity="LOW",
+                        state_before="RESTRICTED",
+                        state_after="NORMAL",
+                    )
+                except Exception:
+                    pass
         return restored
 
     def _restrict(

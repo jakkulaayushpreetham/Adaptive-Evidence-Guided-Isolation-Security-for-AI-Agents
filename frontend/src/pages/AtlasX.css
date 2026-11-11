@@ -1,0 +1,990 @@
+/* =========================================================================
+   AEGIS-AI ATLAS X — THE SECURITY VISUALIZATION OBSERVATORY
+   Theme: Obsidian Graphite × Soft Emerald × Champagne Gold × Muted Coral
+   Palette:
+     Canvas: #111411
+     Deep visualization surface: #171C18
+     Elevated controls: #232A24
+     Text: #F1F1EB
+     Secondary text: #A8B1A7
+     Fine grid lines: #303B33
+     Emerald: #63B38D
+     Gold: #C9AA75
+     Coral: #D77D72
+     Uncertainty violet: #B5A0C8
+     Neutral: #88968A
+   ========================================================================= */
+
+.atlas-x-root {
+  --ax-canvas: #111411;
+  --ax-surface-deep: #171C18;
+  --ax-surface-elevated: #232A24;
+  --ax-surface-hover: #2D352E;
+  --ax-surface-active: #374239;
+
+  --ax-text-primary: #F1F1EB;
+  --ax-text-secondary: #A8B1A7;
+  --ax-text-muted: #88968A;
+
+  --ax-grid-lines: #303B33;
+  --ax-border: #303B33;
+  --ax-border-subtle: rgba(48, 59, 51, 0.6);
+  --ax-border-focus: #63B38D;
+
+  --ax-emerald: #63B38D;
+  --ax-emerald-glow: rgba(99, 179, 141, 0.25);
+  --ax-gold: #C9AA75;
+  --ax-gold-glow: rgba(201, 170, 117, 0.25);
+  --ax-coral: #D77D72;
+  --ax-coral-glow: rgba(215, 125, 114, 0.25);
+  --ax-violet: #B5A0C8;
+  --ax-neutral: #88968A;
+
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 64px);
+  background-color: var(--ax-canvas);
+  background-image:
+    radial-gradient(circle at 12% 15%, rgba(99, 179, 141, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 88% 85%, rgba(201, 170, 117, 0.04) 0%, transparent 45%),
+    linear-gradient(var(--ax-grid-lines) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ax-grid-lines) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  color: var(--ax-text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.atlas-x-root *,
+.atlas-x-root *::before,
+.atlas-x-root *::after {
+  box-sizing: border-box;
+}
+
+/* -------------------------------------------------------------------------
+   HEADER & OBSERVATORY DECK
+   ------------------------------------------------------------------------- */
+.ax-header {
+  padding: 18px 32px 14px;
+  background: linear-gradient(180deg, rgba(23, 28, 24, 0.98) 0%, rgba(17, 20, 17, 0.95) 100%);
+  border-bottom: 1px solid var(--ax-border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.ax-header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ax-branding {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ax-branding-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(99, 179, 141, 0.2) 0%, rgba(201, 170, 117, 0.15) 100%);
+  border: 1px solid rgba(99, 179, 141, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ax-emerald);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+}
+
+.ax-title-group h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ax-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ax-title-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ax-gold);
+  background: rgba(201, 170, 117, 0.14);
+  border: 1px solid rgba(201, 170, 117, 0.35);
+  padding: 2px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.08em;
+}
+
+.ax-title-group p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--ax-text-secondary);
+}
+
+.ax-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Run Selector */
+.ax-run-select-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ax-surface-elevated);
+  border: 1px solid var(--ax-border);
+  border-radius: 6px;
+  padding: 5px 12px;
+}
+
+.ax-run-select-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ax-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+}
+
+.ax-run-dropdown {
+  background: transparent;
+  border: none;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  outline: none;
+  cursor: pointer;
+}
+
+.ax-run-dropdown option {
+  background: #171C18;
+  color: #FFFFFF;
+}
+
+/* Header Buttons */
+.ax-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+
+.ax-btn-secondary {
+  background: var(--ax-surface-elevated);
+  color: var(--ax-text-secondary);
+  border-color: var(--ax-border);
+}
+
+.ax-btn-secondary:hover {
+  background: var(--ax-surface-hover);
+  color: var(--ax-text-primary);
+  border-color: var(--ax-border-focus);
+}
+
+.ax-btn-primary {
+  background: linear-gradient(135deg, #63B38D 0%, #448E6E 100%);
+  color: #111411;
+  border-color: #7ED4AE;
+  font-weight: 700;
+}
+
+.ax-btn-primary:hover {
+  box-shadow: 0 4px 14px var(--ax-emerald-glow);
+  transform: translateY(-1px);
+}
+
+.ax-btn-gold {
+  background: linear-gradient(135deg, #C9AA75 0%, #A57E42 100%);
+  color: #111411;
+  border-color: #E2BC84;
+  font-weight: 700;
+}
+
+.ax-btn-gold:hover {
+  box-shadow: 0 4px 14px var(--ax-gold-glow);
+  transform: translateY(-1px);
+}
+
+/* Mandatory Run Identity Context Strip */
+.ax-context-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  background: rgba(17, 20, 17, 0.9);
+  border: 1px solid var(--ax-border-subtle);
+  border-radius: 8px;
+  gap: 16px;
+  overflow-x: auto;
+}
+
+.ax-context-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.ax-live-pulse-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: rgba(99, 179, 141, 0.14);
+  border: 1px solid rgba(99, 179, 141, 0.35);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ax-emerald);
+  letter-spacing: 0.06em;
+}
+
+.ax-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ax-emerald);
+  animation: ax-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes ax-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.85); }
+}
+
+.ax-run-id-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.ax-context-metadata {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--ax-text-secondary);
+  flex-wrap: wrap;
+}
+
+.ax-context-metadata strong {
+  color: var(--ax-text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+}
+
+/* Stage Navigation Dock */
+.ax-stage-dock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(23, 28, 24, 0.9);
+  border: 1px solid var(--ax-border);
+  border-radius: 8px;
+  padding: 4px;
+  margin-top: 4px;
+}
+
+.ax-stage-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ax-text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ax-stage-tab:hover {
+  color: var(--ax-text-primary);
+  background: var(--ax-surface-hover);
+}
+
+.ax-stage-tab.active {
+  color: #111411;
+  background: var(--ax-emerald);
+  box-shadow: 0 2px 10px var(--ax-emerald-glow);
+}
+
+.ax-stage-badge {
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+}
+
+/* -------------------------------------------------------------------------
+   MAIN CONTENT & MONUMENTAL VISUALIZATION STAGES
+   ------------------------------------------------------------------------- */
+.ax-main-content {
+  padding: 24px 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  flex: 1;
+}
+
+/* Monumental Stage Shell */
+.ax-monumental-stage {
+  background: var(--ax-surface-deep);
+  border: 1px solid var(--ax-border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.ax-monumental-stage:hover {
+  border-color: rgba(99, 179, 141, 0.4);
+}
+
+.ax-stage-header {
+  padding: 18px 24px;
+  background: linear-gradient(180deg, rgba(35, 42, 36, 0.8) 0%, rgba(23, 28, 24, 0.6) 100%);
+  border-bottom: 1px solid var(--ax-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ax-stage-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ax-stage-tag {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ax-gold);
+}
+
+.ax-stage-title-wrap h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ax-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ax-stage-subtitle {
+  font-size: 12px;
+  color: var(--ax-text-secondary);
+}
+
+.ax-stage-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Visualization Canvas Stage (Monumental Height 560px - 720px) */
+.ax-canvas-stage {
+  height: 600px;
+  width: 100%;
+  position: relative;
+  background: #111411;
+  overflow: hidden;
+}
+
+.ax-canvas-stage svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Floating HUD / Overlay on Stage */
+.ax-stage-hud {
+  position: absolute;
+  bottom: 14px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.ax-hud-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(17, 20, 17, 0.88);
+  border: 1px solid var(--ax-border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.ax-hud-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--ax-text-secondary);
+}
+
+.ax-hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.ax-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* Contextual Prompt Pill */
+.ax-prompt-trigger-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(201, 170, 117, 0.15);
+  border: 1px solid rgba(201, 170, 117, 0.4);
+  color: var(--ax-gold);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ax-prompt-trigger-pill:hover {
+  background: rgba(201, 170, 117, 0.28);
+  border-color: var(--ax-gold);
+  box-shadow: 0 2px 10px var(--ax-gold-glow);
+  transform: translateY(-1px);
+}
+
+/* Technical Details Footer on Stage */
+.ax-stage-footer {
+  padding: 14px 24px;
+  background: rgba(17, 20, 17, 0.75);
+  border-top: 1px solid var(--ax-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--ax-text-muted);
+}
+
+.ax-math-formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  color: var(--ax-emerald);
+  background: rgba(99, 179, 141, 0.1);
+  border: 1px solid rgba(99, 179, 141, 0.25);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+/* -------------------------------------------------------------------------
+   STAGE 1: CAUSALITY CONSTELLATION GRAPH
+   ------------------------------------------------------------------------- */
+.ax-constellation-node {
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ax-constellation-node:hover {
+  transform: scale(1.15);
+}
+
+.ax-constellation-edge {
+  transition: stroke-width 0.2s ease, opacity 0.2s ease;
+}
+
+.ax-constellation-edge.highlighted {
+  stroke: var(--ax-coral) !important;
+  stroke-width: 3.5 !important;
+  opacity: 1 !important;
+}
+
+/* -------------------------------------------------------------------------
+   STAGE 2: ADAPTIVE TRUST TERRAIN (3D Ribbons)
+   ------------------------------------------------------------------------- */
+.ax-terrain-view-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(17, 20, 17, 0.85);
+  border: 1px solid var(--ax-border);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--ax-text-secondary);
+}
+
+.ax-terrain-slider {
+  width: 90px;
+  accent-color: var(--ax-emerald);
+}
+
+/* -------------------------------------------------------------------------
+   STAGE 3: SANKEY / ALLUVIAL FLOW ATLAS
+   ------------------------------------------------------------------------- */
+.ax-sankey-ribbon {
+  fill-opacity: 0.55;
+  transition: fill-opacity 0.2s ease, stroke 0.2s ease;
+  cursor: pointer;
+}
+
+.ax-sankey-ribbon:hover,
+.ax-sankey-ribbon.active {
+  fill-opacity: 0.9;
+  filter: drop-shadow(0 0 8px rgba(99, 179, 141, 0.4));
+}
+
+.ax-sankey-node-rect {
+  rx: 4px;
+  cursor: pointer;
+  transition: stroke 0.15s ease;
+}
+
+.ax-sankey-node-rect:hover {
+  stroke: #FFFFFF;
+  stroke-width: 2;
+}
+
+/* -------------------------------------------------------------------------
+   STAGE 4: SPACE-TIME OBSERVATORY
+   ------------------------------------------------------------------------- */
+.ax-spacetime-track-row {
+  border-bottom: 1px dashed var(--ax-grid-lines);
+}
+
+.ax-spacetime-glyph {
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.ax-spacetime-glyph:hover {
+  transform: scale(1.3);
+  filter: drop-shadow(0 0 6px var(--ax-gold));
+}
+
+/* -------------------------------------------------------------------------
+   THE FIFTH MAJOR EXPERIENCE: GROK-POWERED FORENSIC COPILOT
+   ------------------------------------------------------------------------- */
+.ax-copilot-drawer {
+  position: fixed;
+  bottom: 0;
+  right: 28px;
+  width: 480px;
+  height: 640px;
+  max-height: 82vh;
+  background: rgba(23, 28, 24, 0.98);
+  border: 1px solid var(--ax-border);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(99, 179, 141, 0.2);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s ease;
+}
+
+.ax-copilot-drawer.minimized {
+  height: 48px;
+  overflow: hidden;
+}
+
+.ax-copilot-header {
+  padding: 12px 18px;
+  background: linear-gradient(180deg, #232A24 0%, #171C18 100%);
+  border-bottom: 1px solid var(--ax-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.ax-copilot-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ax-copilot-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(201, 170, 117, 0.2);
+  border: 1px solid var(--ax-gold);
+  color: var(--ax-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ax-copilot-title-group h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ax-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ax-copilot-provider-tag {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(99, 179, 141, 0.15);
+  color: var(--ax-emerald);
+  border: 1px solid rgba(99, 179, 141, 0.3);
+}
+
+.ax-copilot-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ax-copilot-ctrl-btn {
+  background: none;
+  border: none;
+  color: var(--ax-text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.ax-copilot-ctrl-btn:hover {
+  color: var(--ax-text-primary);
+  background: var(--ax-surface-hover);
+}
+
+/* Copilot Messages Container */
+.ax-copilot-messages {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.ax-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 92%;
+}
+
+.ax-msg.user {
+  align-self: flex-end;
+  background: var(--ax-surface-elevated);
+  border: 1px solid var(--ax-border);
+  padding: 10px 14px;
+  border-radius: 10px 10px 2px 10px;
+  color: var(--ax-text-primary);
+}
+
+.ax-msg.assistant {
+  align-self: flex-start;
+  background: rgba(17, 20, 17, 0.9);
+  border: 1px solid var(--ax-border-subtle);
+  padding: 12px 16px;
+  border-radius: 2px 10px 10px 10px;
+  color: var(--ax-text-primary);
+}
+
+.ax-msg-prose {
+  font-size: 12px;
+}
+
+.ax-msg-prose h3, .ax-msg-prose h4 {
+  margin: 6px 0 4px;
+  color: var(--ax-gold);
+  font-size: 12.5px;
+}
+
+.ax-msg-prose p {
+  margin: 4px 0;
+}
+
+.ax-msg-prose ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.ax-msg-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 11px;
+}
+
+.ax-msg-prose th, .ax-msg-prose td {
+  border: 1px solid var(--ax-border);
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.ax-msg-prose th {
+  background: var(--ax-surface-elevated);
+  color: var(--ax-text-secondary);
+}
+
+/* Citation Badge */
+.ax-citation-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(99, 179, 141, 0.15);
+  border: 1px solid rgba(99, 179, 141, 0.4);
+  color: var(--ax-emerald);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 2px;
+}
+
+.ax-citation-pill:hover {
+  background: rgba(99, 179, 141, 0.3);
+}
+
+/* Copilot Suggestions Box */
+.ax-copilot-suggestions {
+  padding: 8px 16px;
+  background: rgba(17, 20, 17, 0.6);
+  border-top: 1px solid var(--ax-border-subtle);
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.ax-suggestion-chip {
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--ax-surface-elevated);
+  border: 1px solid var(--ax-border);
+  font-size: 10.5px;
+  color: var(--ax-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ax-suggestion-chip:hover {
+  color: var(--ax-gold);
+  border-color: var(--ax-gold);
+}
+
+/* Copilot Input Area */
+.ax-copilot-input-bar {
+  padding: 12px 16px;
+  background: var(--ax-surface-deep);
+  border-top: 1px solid var(--ax-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ax-copilot-input {
+  flex: 1;
+  background: #111411;
+  border: 1px solid var(--ax-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #FFFFFF;
+  font-size: 12px;
+  outline: none;
+}
+
+.ax-copilot-input:focus {
+  border-color: var(--ax-border-focus);
+}
+
+.ax-copilot-send-btn {
+  background: var(--ax-emerald);
+  border: none;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #111411;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.ax-copilot-send-btn:hover {
+  transform: scale(1.05);
+}
+
+/* -------------------------------------------------------------------------
+   PRESENTATION MODE
+   ------------------------------------------------------------------------- */
+.atlas-x-root.presentation-mode .ax-header {
+  padding: 10px 24px;
+}
+
+.atlas-x-root.presentation-mode .ax-canvas-stage {
+  height: 720px;
+}
+
+.atlas-x-root.presentation-mode .ax-stage-dock {
+  transform: scale(1.05);
+}
+
+/* -------------------------------------------------------------------------
+   RESPONSIVE DESIGN SYSTEM (1920 to 390)
+   ------------------------------------------------------------------------- */
+@media (max-width: 1440px) {
+  .ax-canvas-stage {
+    height: 560px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ax-header {
+    padding: 14px 20px;
+  }
+  .ax-main-content {
+    padding: 18px 20px 36px;
+  }
+  .ax-canvas-stage {
+    height: 500px;
+  }
+  .ax-copilot-drawer {
+    width: calc(100vw - 40px);
+    right: 20px;
+    height: 520px;
+  }
+}
+
+@media (max-width: 768px) {
+  .ax-header {
+    padding: 12px 14px;
+  }
+  .ax-main-content {
+    padding: 14px 14px 32px;
+  }
+  .ax-header-top-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ax-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .ax-run-select-wrapper {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ax-run-dropdown {
+    flex: 1;
+    max-width: calc(100% - 90px);
+    text-overflow: ellipsis;
+  }
+  .ax-context-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+  .ax-context-identity {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .ax-stage-dock {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .ax-canvas-stage {
+    height: 440px;
+  }
+  .ax-stage-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .ax-copilot-drawer {
+    width: 100%;
+    right: 0;
+    border-radius: 12px 12px 0 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .ax-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ax-header-actions .ax-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .ax-stage-dock {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ax-stage-tab {
+    justify-content: space-between;
+  }
+  .ax-canvas-stage {
+    height: 380px;
+  }
+}

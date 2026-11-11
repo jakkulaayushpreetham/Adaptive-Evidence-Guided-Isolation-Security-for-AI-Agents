@@ -1,143 +1,152 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { StoreProvider, useStore } from './context/StoreContext';
+import TopBar from './components/layout/TopBar';
+import SidebarNav from './components/layout/SidebarNav';
 import Dashboard from './pages/Dashboard';
-import AgentDetails from './pages/AgentDetails';
-import TaskDetails from './pages/TaskDetails';
-import IncidentHistory from './pages/IncidentHistory';
-import { Shield, LayoutDashboard, UserCheck, FileText, History, Cpu, Activity, Clock } from 'lucide-react';
+import TasksPage from './pages/TasksPage';
+import ScenarioLab from './pages/ScenarioLab';
+import IncidentsPage from './pages/IncidentsPage';
+import GitHubStudioPage from './pages/GitHubStudioPage';
+import ApiSecurityPage from './pages/ApiSecurityPage';
+import DriveStudioPage from './pages/DriveStudioPage';
+import NexusPage from './pages/NexusPage';
+import Toast from './components/ui/Toast';
+import BootSequence from './components/ui/BootSequence';
+import CommandPalette from './components/ui/CommandPalette';
+import ContainmentFreezeModal from './components/ui/ContainmentFreezeModal';
+import PresentationOverlay from './components/ui/PresentationOverlay';
+import GuidedTourOverlay from './components/ui/GuidedTourOverlay';
+import TimeMachine from './components/overview/TimeMachine';
 
-export default function App() {
-  const [currentTab, setCurrentTab] = useState('dashboard');
-  const [currentTime, setCurrentTime] = useState('');
-  const activeTaskId = localStorage.getItem('aegis_active_task_id');
+import { Trash2 } from 'lucide-react';
 
-  // Live ticking cyber clock
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(now.toTimeString().split(' ')[0] + ' UTC');
+function AppContent() {
+  const getInitialNav = () => {
+    const hash = window.location.hash.replace('#', '');
+    if (['overview', 'tasks', 'scenario', 'incidents', 'github-studio', 'api-security', 'drive-studio', 'nexus'].includes(hash)) {
+      return hash;
+    }
+    if (['analytics', 'atlas-x', 'atlas'].includes(hash)) {
+      return 'nexus';
+    }
+    return 'drive-studio';
+  };
+
+  const [currentNav, setCurrentNav] = useState(getInitialNav);
+
+  React.useEffect(() => {
+    if (!window.location.hash) {
+      window.location.hash = '#drive-studio';
+    }
+    const onHashChange = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (['overview', 'tasks', 'scenario', 'incidents', 'github-studio', 'api-security', 'drive-studio', 'nexus'].includes(hash)) {
+        setCurrentNav(hash);
+      } else if (['analytics', 'atlas-x', 'atlas'].includes(hash)) {
+        setCurrentNav('nexus');
+      }
     };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  const handleNavChange = (nav) => {
+    setCurrentNav(nav);
+    localStorage.setItem('aegis_last_nav', nav);
+    window.location.hash = nav;
+  };
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const {
+    toasts,
+    removeToast,
+    clearAllToasts,
+    bootComplete,
+    presentationMode,
+  } = useStore();
+
   return (
-    <div className="aegis-experience min-h-screen text-slate-100 flex flex-col selection:bg-orange-400/30 selection:text-orange-50">
-      {/* Master Top Cyber Command Bar */}
-      <nav className="aegis-topbar border-b border-white/[0.08] backdrop-blur-2xl px-4 lg:px-7 py-2.5 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-6 lg:gap-8">
-          {/* Logo & Brand */}
-          <div className="aegis-brand flex items-center gap-3">
-            <div className="relative cursor-pointer" onClick={() => setCurrentTab('dashboard')}>
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-indigo-600 p-[1.5px] shadow-[0_0_20px_rgba(14,165,233,0.45)]">
-                <div className="w-full h-full bg-[#090d1c] rounded-[10px] flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-cyan-400 drop-shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
-                </div>
-              </div>
-              <span className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#090d1c] animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-            </div>
+    <div className={`app-container ${presentationMode ? 'presentation-mode' : ''}`}>
+      {/* 3.5s Skippable Cinematic Boot Sequence on initial load */}
+      {!bootComplete && <BootSequence />}
 
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base tracking-tight bg-gradient-to-r from-white via-slate-100 to-cyan-300 bg-clip-text text-transparent">
-                  AEGIS-AI
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono font-bold tracking-wider">
-                  SECURITY CONSOLE
-                </span>
-              </div>
-              <div className="text-[10px] text-slate-400 font-medium tracking-wide">
-                Adaptive OS Security Architecture • Dempster-Shafer Trust Kernel
-              </div>
-            </div>
-          </div>
+      {/* Global Command Palette (Ctrl+K) */}
+      <CommandPalette onNavigate={handleNavChange} />
 
-          {/* Navigation Tabs */}
-          <div className="hidden md:flex items-center gap-1.5 p-1 rounded-xl bg-slate-950/70 border border-white/[0.06] backdrop-blur-md">
-            <button
-              onClick={() => setCurrentTab('dashboard')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                currentTab === 'dashboard'
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
-              }`}
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Overview</span>
-            </button>
+      {/* Critical Zero-Trust Containment Freeze Modal */}
+      <ContainmentFreezeModal />
 
-            <button
-              onClick={() => setCurrentTab('agent')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                currentTab === 'agent'
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
-              }`}
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Agent</span>
-            </button>
+      {/* 90-Second Presentation Mode Caption Overlay */}
+      <PresentationOverlay />
 
-            <button
-              onClick={() => setCurrentTab('task')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                currentTab === 'task'
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Task</span>
-            </button>
+      {/* 5-Step Exhibition Guided Tour Spotlight Overlay */}
+      <GuidedTourOverlay />
 
-            <button
-              onClick={() => setCurrentTab('incident')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                currentTab === 'incident'
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
-              }`}
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>Incidents</span>
-            </button>
-          </div>
-        </div>
+      <TopBar
+        currentNav={currentNav}
+        onNavChange={handleNavChange}
+        onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+      />
 
-        {/* Right Telemetry & Clock */}
-        <div className="flex items-center gap-3">
-          {/* Live Clock */}
-          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/[0.06] text-xs font-mono text-slate-300">
-            <Clock className="w-3.5 h-3.5 text-cyan-400" />
-            <span>{currentTime || '00:00:00 UTC'}</span>
-          </div>
+      {/* Floating Slideout Sidebar (Invisible by default, opens on floating icon click) */}
+      <SidebarNav
+        isOpen={sidebarOpen}
+        onToggle={() => setSidebarOpen((prev) => !prev)}
+        onClose={() => setSidebarOpen(false)}
+        currentNav={currentNav}
+        onNavChange={handleNavChange}
+      />
 
-          {/* Kernel Active Indicator */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/[0.06] text-xs">
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+      <div className="app-body">
+        <main className={`main-content ${currentNav === 'nexus' ? 'nexus-fullscreen-flush' : ''}`}>
+          {currentNav === 'overview' && <Dashboard onNavigate={handleNavChange} />}
+          {currentNav === 'tasks' && <TasksPage />}
+          {currentNav === 'scenario' && <ScenarioLab />}
+          {currentNav === 'incidents' && <IncidentsPage />}
+          {currentNav === 'github-studio' && <GitHubStudioPage />}
+          {currentNav === 'api-security' && <ApiSecurityPage />}
+          {currentNav === 'drive-studio' && <DriveStudioPage onNavigate={handleNavChange} />}
+          {currentNav === 'nexus' && <NexusPage onNavigate={handleNavChange} />}
+        </main>
+      </div>
+
+
+      {/* State Change Toasts with Single-Click Clear All & Slide-Right to Dismiss */}
+      {toasts.length > 0 && (
+        <div className="toast-viewport">
+          <div className="toast-header-bar mono">
+            <span className="toast-count">
+              NOTIFICATIONS ({toasts.length})
             </span>
-            <span className="font-mono text-[11px] text-emerald-300 font-bold tracking-wider">
-              KERNEL ACTIVE
-            </span>
+            <button
+              type="button"
+              className="toast-clear-all-btn mono"
+              onClick={clearAllToasts}
+              title="Clear all notifications with a single click"
+            >
+              <Trash2 size={11} />
+              <span>Clear All</span>
+            </button>
           </div>
-
-          {/* D-S Fusion Version */}
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-white/[0.08] text-cyan-300 text-xs font-mono font-bold">
-            <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-            <span>D-S FUSION &Theta;=&#123;T,U&#125;</span>
-          </div>
+          {toasts.map((t) => (
+            <Toast
+              key={t.id}
+              message={t.message}
+              type={t.type}
+              onClose={() => removeToast(t.id)}
+            />
+          ))}
         </div>
-      </nav>
-
-      {/* Main View Area */}
-      <main className="flex-1 w-full max-w-[1780px] mx-auto p-4 lg:p-6">
-        {currentTab === 'dashboard' && <Dashboard />}
-        {currentTab === 'agent' && <AgentDetails taskId={activeTaskId} />}
-        {currentTab === 'task' && <TaskDetails taskId={activeTaskId} />}
-        {currentTab === 'incident' && <IncidentHistory taskId={activeTaskId} />}
-      </main>
+      )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <AppContent />
+    </StoreProvider>
   );
 }

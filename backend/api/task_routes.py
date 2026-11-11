@@ -64,6 +64,35 @@ def analyze_task(request: TaskAnalysisRequest):
     )
 
 
+class CapabilityExplainRequest(BaseModel):
+    task_description: str
+    operation: str
+    resource: str
+    action_name: str | None = None
+    risk: str | None = "LOW"
+
+
+class CapabilityExplainResponse(BaseModel):
+    why_needed: str
+    task_necessity: str
+    least_privilege_scope: str
+    kernel_enforcement: str
+    task_manager_review: str
+    model: str = "Groq LPU (Llama 3.3 70B)"
+
+
+@router.post("/explain-capability", response_model=CapabilityExplainResponse)
+def explain_capability_route(request: CapabilityExplainRequest):
+    """Explain why a specific capability is required by the task goal."""
+    return TaskAnalyzerService().explain_capability(
+        task_description=request.task_description,
+        operation=request.operation,
+        resource=request.resource,
+        action_name=request.action_name,
+        risk=request.risk,
+    )
+
+
 @router.get("/{task_id}", response_model=TaskResponse)
 def get_task(
     task_id: str,

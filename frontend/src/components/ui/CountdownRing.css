@@ -1,0 +1,29 @@
+.countdown-ring-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.countdown-ring-svg {
+  overflow: visible;
+}
+
+.countdown-track {
+  fill: none;
+  stroke: rgba(148, 180, 255, 0.12);
+}
+
+.countdown-val {
+  fill: none;
+  transition: stroke-dashoffset 0.4s ease-out, stroke 0.4s ease-out;
+}
+
+.countdown-label {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  pointer-events: none;
+}

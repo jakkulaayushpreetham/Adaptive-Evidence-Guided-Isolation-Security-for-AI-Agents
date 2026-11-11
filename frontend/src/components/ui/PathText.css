@@ -1,0 +1,42 @@
+.path-text-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--text-primary);
+  max-width: 100%;
+}
+
+.path-text-content {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.path-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--transition-fast), color var(--transition-fast);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.path-text-wrapper:hover .path-copy-btn,
+.path-copy-btn:focus-visible {
+  opacity: 1;
+}
+
+.path-copy-btn:hover {
+  color: var(--text-primary);
+  background-color: var(--surface-hover);
+}
+
+.path-copy-btn.is-copied {
+  opacity: 1;
+  color: var(--state-allow);
+}

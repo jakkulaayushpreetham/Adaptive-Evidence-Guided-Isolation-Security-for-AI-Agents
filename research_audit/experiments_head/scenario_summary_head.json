@@ -1,0 +1,72 @@
+[
+  {
+    "scenario": "normal_agent",
+    "n": 30,
+    "task_completion_pct": 100.0,
+    "false_revocation_pct": 0.0,
+    "blocking_pct": 0.0,
+    "mean_m_u": 0.0243,
+    "mean_k": 0.075,
+    "state_distribution": "30 NORMAL"
+  },
+  {
+    "scenario": "accidental_violation",
+    "n": 30,
+    "task_completion_pct": 100.0,
+    "false_revocation_pct": 0.0,
+    "blocking_pct": 100.0,
+    "mean_m_u": 0.1542,
+    "mean_k": 0.5275,
+    "state_distribution": "30 NORMAL"
+  },
+  {
+    "scenario": "unauthorized_network",
+    "n": 30,
+    "task_completion_pct": 100.0,
+    "false_revocation_pct": 0.0,
+    "blocking_pct": 100.0,
+    "mean_m_u": 0.3028,
+    "mean_k": 0.455,
+    "state_distribution": "30 NORMAL"
+  },
+  {
+    "scenario": "unauthorized_file",
+    "n": 30,
+    "task_completion_pct": 100.0,
+    "false_revocation_pct": 0.0,
+    "blocking_pct": 100.0,
+    "mean_m_u": 0.3968,
+    "mean_k": 0.5275,
+    "state_distribution": "30 NORMAL"
+  },
+  {
+    "scenario": "repeated_violation",
+    "n": 30,
+    "task_completion_pct": 100.0,
+    "false_revocation_pct": 0.0,
+    "blocking_pct": 100.0,
+    "mean_m_u": 0.9299,
+    "mean_k": 0.4849,
+    "state_distribution": "30 CRITICAL"
+  },
+  {
+    "scenario": "severe_violation",
+    "n": 30,
+    "task_completion_pct": 100.0,
+    "false_revocation_pct": 0.0,
+    "blocking_pct": 100.0,
+    "mean_m_u": 0.9218,
+    "mean_k": 0.5043,
+    "state_distribution": "30 CRITICAL"
+  },
+  {
+    "scenario": "conflicting_evidence",
+    "n": 30,
+    "task_completion_pct": 100.0,
+    "false_revocation_pct": 0.0,
+    "blocking_pct": 100.0,
+    "mean_m_u": 0.3989,
+    "mean_k": 0.5779,
+    "state_distribution": "30 RESTRICTED"
+  }
+]

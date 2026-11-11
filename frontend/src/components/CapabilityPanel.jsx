@@ -332,11 +332,11 @@ export default function CapabilityPanel({ capabilities = [], securityState, task
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
                     <div className="flex items-center gap-1.5 truncate">
-                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isRevoked ? 'text-rose-400' : isGuarded ? 'text-amber-300' : isActive ? meta.iconColor : 'text-slate-500'}`} />
-                      <span className={`font-mono font-bold text-xs truncate ${isRevoked ? 'line-through text-rose-300' : 'text-slate-200'}`}>
-                        {meta.label}
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-mono font-bold truncate ${isRevoked ? 'bg-rose-950/40 text-rose-300 border-rose-500/40 line-through' : meta.badgeColor}`}>
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{meta.label}</span>
                       </span>
                     </div>
 

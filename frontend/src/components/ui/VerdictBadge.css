@@ -1,0 +1,106 @@
+.verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: all var(--transition-fast);
+}
+
+.verdict-size-xs {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+.verdict-size-sm {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+.verdict-size-md {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.verdict-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Allow */
+.verdict-allow {
+  background-color: var(--state-allow-tint);
+  color: var(--state-allow);
+  border: 1px solid var(--state-allow-border);
+}
+.verdict-dot.dot-allow {
+  background-color: var(--state-allow);
+  box-shadow: 0 0 6px var(--state-allow);
+}
+
+/* Deny */
+.verdict-deny {
+  background-color: var(--state-deny-tint);
+  color: var(--state-deny);
+  border: 1px solid var(--state-deny-border);
+}
+.verdict-dot.dot-deny {
+  background-color: var(--state-deny);
+  box-shadow: 0 0 6px var(--state-deny);
+}
+
+/* Restrict */
+.verdict-restrict {
+  background-color: var(--state-restrict-tint);
+  color: var(--state-restrict);
+  border: 1px solid var(--state-restrict-border);
+}
+.verdict-dot.dot-restrict {
+  background-color: var(--state-restrict);
+  box-shadow: 0 0 6px var(--state-restrict);
+}
+
+/* Evaluating */
+.verdict-evaluating {
+  background-color: var(--cyan-brand-tint);
+  color: var(--cyan-brand);
+  border: 1px solid var(--cyan-brand-border);
+}
+.verdict-dot.dot-evaluating {
+  background-color: var(--cyan-brand);
+  box-shadow: 0 0 6px var(--cyan-brand);
+  animation: pulse-eval 1.2s infinite ease-in-out;
+}
+
+@keyframes pulse-eval {
+  0%, 100% { opacity: 0.4; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Queued */
+.verdict-queued {
+  background-color: var(--surface-subtle);
+  color: var(--text-tertiary);
+  border: 1px solid var(--border-subtle);
+}
+.verdict-dot.dot-queued {
+  background-color: var(--text-tertiary);
+}
+
+/* Unknown / Unverified (Violet) */
+.verdict-unknown {
+  background-color: rgba(167, 139, 250, 0.15);
+  color: #A78BFA;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+.verdict-dot.dot-unknown {
+  background-color: #A78BFA;
+  box-shadow: 0 0 6px #A78BFA;
+}

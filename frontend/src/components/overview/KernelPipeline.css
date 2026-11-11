@@ -1,0 +1,229 @@
+.kernel-pipeline-card {
+  display: flex;
+  flex-direction: column;
+  height: 240px;
+  justify-content: space-between;
+}
+
+.pipeline-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.pipeline-title-group {
+  display: flex;
+  align-items: center;
+}
+
+.pipeline-title {
+  font-size: var(--text-14);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pipeline-subtitle {
+  font-size: var(--text-12);
+  color: var(--text-tertiary);
+}
+
+.pipeline-live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-11);
+}
+
+.pipeline-live-tag.is-allow {
+  background-color: var(--trust-tint);
+  border: 1px solid var(--trust-border);
+  color: var(--trust);
+}
+
+.pipeline-live-tag.is-deny {
+  background-color: var(--danger-tint);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: currentColor;
+}
+
+/* Bus Diagram */
+.pipeline-diagram-container {
+  padding: var(--space-2) 0;
+  width: 100%;
+}
+
+.pipeline-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.pipeline-node-box {
+  flex: 1;
+  max-width: 150px;
+  background-color: var(--l1-zone);
+  border: 1px solid var(--l2-border);
+  border-radius: var(--radius-control);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+}
+
+.pipeline-node-box:hover {
+  background-color: var(--l2-panel-hover);
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.pipeline-node-box.is-inspected {
+  border-color: var(--cyan-brand);
+  box-shadow: 0 0 12px rgba(56, 214, 245, 0.2);
+}
+
+.node-icon-wrapper {
+  color: var(--cyan-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.node-name {
+  font-size: var(--text-11);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.node-computed-val {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* Bus Connector & Animated Packet */
+.pipeline-bus-connector {
+  flex: 0.5;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin: 0 4px;
+}
+
+.bus-line {
+  width: 100%;
+  height: 2px;
+  background-color: rgba(148, 163, 184, 0.15);
+}
+
+.bus-packet {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  animation: packetFlow 300ms ease-out forwards;
+}
+
+.packet-allow {
+  background-color: var(--trust);
+  box-shadow: var(--trust-glow);
+}
+
+.packet-deny {
+  background-color: var(--danger);
+  box-shadow: var(--danger-glow);
+}
+
+@keyframes packetFlow {
+  from {
+    left: 10%;
+    opacity: 0.2;
+  }
+  to {
+    left: 90%;
+    opacity: 1;
+  }
+}
+
+/* Inspector Panel */
+.pipeline-inspector-panel {
+  background-color: var(--l3-focus);
+  border: 1px solid var(--cyan-brand);
+  border-radius: var(--radius-control);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-2);
+  box-shadow: var(--l3-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: fadeIn var(--transition-fast) ease-out;
+}
+
+.inspector-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.inspector-close {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.inspector-close:hover {
+  color: var(--text-primary);
+}
+
+.inspector-desc {
+  font-size: var(--text-12);
+  color: var(--text-secondary);
+}
+
+.inspector-data-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-2);
+  font-size: var(--text-11);
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.data-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.data-row span {
+  color: var(--text-tertiary);
+}
+
+.data-row strong {
+  color: var(--text-primary);
+}

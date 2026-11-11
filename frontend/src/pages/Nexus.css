@@ -1,0 +1,341 @@
+/* =========================================================================
+   AEGIS NEXUS — Professional Cyber-Emerald SOC Theme & Full-Bleed Layout
+   Zero-Border 100% Fullscreen Viewport | Elite Dark Greenish Palette
+   ========================================================================= */
+
+.nexus-page-container {
+  width: 100%;
+  height: 100%;
+  min-height: calc(100vh - 56px);
+  max-height: calc(100vh - 56px);
+  background-color: #030a07;
+  color: #f0fdf4;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Studio Header (Sleek Obsidian Emerald Bar) */
+.nexus-header {
+  padding: 12px 20px;
+  background-color: #05140e;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(16, 185, 129, 0.15);
+  z-index: 20;
+}
+
+.nexus-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nexus-brand-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+}
+
+.nexus-badge {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  letter-spacing: 0.05em;
+}
+
+/* Incident Selector in Header */
+.nexus-incident-dropdown {
+  background-color: #081f15;
+  color: #f0fdf4;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nexus-incident-dropdown:hover,
+.nexus-incident-dropdown:focus {
+  border-color: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+}
+
+/* View Navigation Tabs */
+.nexus-nav-tabs {
+  display: flex;
+  gap: 4px;
+  background-color: #061710;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.nexus-tab-btn {
+  padding: 6px 14px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.nexus-tab-btn:hover {
+  color: #f0fdf4;
+  background-color: rgba(16, 185, 129, 0.15);
+}
+
+.nexus-tab-btn.is-active {
+  background-color: #10b981;
+  color: #022013;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
+}
+
+/* Header Action Buttons */
+.nexus-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  border: none;
+}
+
+.nexus-btn-emerald {
+  background-color: rgba(16, 185, 129, 0.2);
+  border: 1px solid #10b981;
+  color: #34d399;
+}
+
+.nexus-btn-emerald:hover {
+  background-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+}
+
+.nexus-btn-amber {
+  background-color: rgba(245, 158, 11, 0.2);
+  border: 1px solid #f59e0b;
+  color: #fcd34d;
+}
+
+.nexus-btn-amber:hover {
+  background-color: rgba(245, 158, 11, 0.35);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+}
+
+.nexus-btn-solid-green {
+  background-color: #10b981;
+  color: #022013;
+  font-weight: 800;
+}
+
+.nexus-btn-solid-green:hover {
+  background-color: #34d399;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+}
+
+/* Main Studio Layout (Grid: Canvas Viewport + Right Forensic Sidebar) */
+.nexus-studio-layout {
+  flex: 1;
+  display: grid;
+  position: relative;
+  overflow: hidden;
+  height: calc(100% - 57px);
+  transition: grid-template-columns 0.25s ease;
+}
+
+.nexus-studio-layout.sidebar-open {
+  grid-template-columns: 1fr 340px;
+}
+
+.nexus-studio-layout.sidebar-collapsed {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 1100px) {
+  .nexus-studio-layout.sidebar-open {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+/* Center Stage Viewport */
+.nexus-center-stage {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background-color: #030806;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Sub-toolbar */
+.nexus-sub-toolbar {
+  padding: 8px 16px;
+  background-color: #04120c;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.nexus-filter-pills {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.nexus-filter-pill {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background-color: rgba(8, 28, 19, 0.7);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #a7f3d0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nexus-filter-pill:hover {
+  background-color: rgba(16, 185, 129, 0.25);
+  color: #f0fdf4;
+}
+
+.nexus-filter-pill.is-active {
+  background-color: #10b981;
+  border-color: #10b981;
+  color: #022013;
+  font-weight: 800;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+}
+
+/* Search input */
+.nexus-search-input {
+  background-color: #081f15;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 5px;
+  padding: 4px 10px 4px 28px;
+  font-size: 11px;
+  color: #f0fdf4;
+  width: 190px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.nexus-search-input:focus {
+  border-color: #10b981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+}
+
+/* Right Forensic Sidebar */
+.nexus-right-sidebar {
+  border-left: 1px solid rgba(16, 185, 129, 0.35);
+  background-color: #04100b;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+}
+
+/* Cyber Panels in Sidebar */
+.nexus-card {
+  background-color: rgba(6, 20, 14, 0.85);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 8px;
+  padding: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+.nexus-card-header {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #34d399;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Evidence Tables */
+.nexus-table-wrapper {
+  overflow-x: auto;
+  background-color: rgba(5, 16, 11, 0.8);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.nexus-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.nexus-table th {
+  padding: 10px 14px;
+  background-color: rgba(8, 27, 18, 0.95);
+  color: #6ee7b7;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.nexus-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.15);
+  color: #e2e8f0;
+}
+
+.nexus-table tr:hover td {
+  background-color: rgba(16, 185, 129, 0.12);
+}

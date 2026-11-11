@@ -169,6 +169,13 @@ class TaskService:
         except Exception:
             pass
 
+        try:
+            from backend.audit.audit_log import get_audit_logger
+            get_audit_logger().set_run_id(f"RUN-{task_id}")
+            get_audit_logger().finalize_execution(stop_reason="completed" if result.completed else (result.error or "task_failed"))
+        except Exception:
+            pass
+
         return result
 
     def run_mission(
@@ -205,7 +212,7 @@ class TaskService:
             step_callback=on_step,
         )
 
-        return runner.run_mission(
+        res = runner.run_mission(
             agent_id=task.agent_id,
             task_id=task.task_id,
             persona=persona,
@@ -213,6 +220,16 @@ class TaskService:
             task_capabilities=active_caps,
             task_description=task.description,
         )
+
+        try:
+            from backend.audit.audit_log import get_audit_logger
+            get_audit_logger().set_run_id(f"RUN-{task_id}")
+            stop_reason = f"mission_{res.persona.value}_{'completed' if res.completed else 'contained'}"
+            get_audit_logger().finalize_execution(stop_reason=stop_reason)
+        except Exception:
+            pass
+
+        return res
 
     def get_task(self, task_id: str) -> dict | None:
         task = self.task_repo.get(task_id)

@@ -1,0 +1,63 @@
+.belief-space-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 280px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel), var(--inner-highlight);
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+
+.belief-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  z-index: 2;
+}
+
+.belief-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.belief-canvas-wrap {
+  flex: 1;
+  position: relative;
+  min-height: 220px;
+  cursor: grab;
+}
+
+.belief-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.belief-stats-overlay {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 12px;
+  background-color: var(--bg-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.coord-chip {
+  font-weight: 600;
+}

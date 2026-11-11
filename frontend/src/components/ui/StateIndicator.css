@@ -1,0 +1,68 @@
+.state-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.state-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+  transition: background-color var(--transition-normal);
+}
+
+.state-indicator-sm .state-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.state-indicator-lg .state-dot {
+  width: 12px;
+  height: 12px;
+}
+
+.state-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--text-13);
+  letter-spacing: 0.02em;
+  transition: color var(--transition-normal);
+}
+
+.state-indicator-lg .state-label {
+  font-size: var(--text-16);
+}
+
+/* Semantic Colors - Calm, no neon glow, no pulse */
+.indicator-trust {
+  background-color: var(--trust);
+}
+
+.indicator-trust-text {
+  color: var(--trust);
+}
+
+.indicator-caution {
+  background-color: var(--caution);
+}
+
+.indicator-caution-text {
+  color: var(--caution);
+}
+
+.indicator-danger {
+  background-color: var(--danger);
+}
+
+.indicator-danger-text {
+  color: var(--danger);
+}
+
+.indicator-unknown {
+  background-color: var(--unknown);
+}
+
+.indicator-unknown-text {
+  color: var(--unknown);
+}

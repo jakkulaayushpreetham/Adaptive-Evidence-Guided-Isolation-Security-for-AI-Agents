@@ -1,0 +1,876 @@
+/* =========================================================================
+   AEGIS-AI SENTINEL — INCIDENT INTELLIGENCE SIGNATURE COPILOT
+   Obsidian Editorial Experience (#111512 / #191F1B / #232B25 / #354039)
+   Restrained Emerald (#78B69A) • Warm Champagne (#C8AA7D) • Coral (#D77F77)
+   Museum-Grade Forensic Typesetting in Times New Roman
+   ========================================================================= */
+
+/* --- Floating Sentinel Launcher --- */
+.sentinel-floating-launcher-container {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 995;
+}
+
+.sentinel-floating-launcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #191F1B;
+  border: 1px solid #354039;
+  color: #78B69A;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(120, 182, 154, 0.1);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.sentinel-floating-launcher:hover {
+  background: #232B25;
+  border-color: #78B69A;
+  color: #F3F1E9;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(120, 182, 154, 0.28);
+}
+
+.sentinel-floating-launcher:focus-visible {
+  outline: 2px solid rgba(120, 182, 154, 0.5);
+  outline-offset: 3px;
+}
+
+.sentinel-floating-launcher.is-active {
+  background: #232B25;
+  border-color: #78B69A;
+  color: #78B69A;
+}
+
+.sentinel-launcher-icon-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sentinel-launcher-tooltip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #191F1B;
+  border: 1px solid #354039;
+  color: #F3F1E9;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.sentinel-floating-launcher:hover .sentinel-launcher-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(-2px);
+}
+
+/* --- Backdrop for Mobile / Focus --- */
+.sentinel-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(3px);
+  z-index: 998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.sentinel-backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* --- Vertical Copilot Workspace Drawer --- */
+.sentinel-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 520px;
+  max-width: 100vw;
+  height: 100vh;
+  background: #111512;
+  border-left: 1px solid #354039;
+  box-shadow: -14px 0 45px rgba(0, 0, 0, 0.65);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.sentinel-drawer.is-open {
+  transform: translateX(0);
+}
+
+/* --- Sentinel Signature Header --- */
+.sentinel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: #191F1B;
+  border-bottom: 1px solid #354039;
+  flex-shrink: 0;
+}
+
+.sentinel-header-title-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sentinel-header-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(120, 182, 154, 0.12);
+  border: 1px solid rgba(120, 182, 154, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sentinel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sentinel-brand-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #F3F1E9;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.sentinel-service-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #78B69A;
+  font-weight: 500;
+}
+
+.sentinel-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #78B69A;
+  box-shadow: 0 0 6px rgba(120, 182, 154, 0.6);
+}
+
+.sentinel-provider-badge {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #C8AA7D;
+  background: rgba(200, 170, 125, 0.12);
+  border: 1px solid rgba(200, 170, 125, 0.25);
+  padding: 1px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sentinel-brand-subtitle {
+  font-size: 11px;
+  color: #B2BDB2;
+  margin: 1px 0 0 0;
+  font-style: italic;
+  font-family: "Times New Roman", Times, Georgia, serif;
+}
+
+.sentinel-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #B2BDB2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sentinel-close-btn:hover {
+  background: #232B25;
+  border-color: #354039;
+  color: #F3F1E9;
+}
+
+/* --- Active Execution Context Card --- */
+.sentinel-context-card {
+  padding: 12px 18px;
+  background: #191F1B;
+  border-bottom: 1px solid #354039;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sentinel-context-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sentinel-context-label-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sentinel-context-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #78B69A;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sentinel-run-id-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sentinel-run-select {
+  flex: 1;
+  background: #232B25;
+  border: 1px solid #354039;
+  color: #F3F1E9;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 5px;
+  outline: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sentinel-run-select:focus {
+  border-color: #78B69A;
+}
+
+.sentinel-run-select option {
+  background: #191F1B;
+  color: #F3F1E9;
+}
+
+.sentinel-refresh-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  background: #232B25;
+  border: 1px solid #354039;
+  color: #B2BDB2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.sentinel-refresh-btn:hover {
+  border-color: #78B69A;
+  color: #78B69A;
+}
+
+.sentinel-context-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 10.5px;
+}
+
+.sentinel-stat-chip {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(35, 43, 37, 0.85);
+  border: 1px solid #354039;
+  font-weight: 500;
+}
+
+.sentinel-empty-run-notice {
+  font-size: 11px;
+  color: #B2BDB2;
+  font-style: italic;
+}
+
+.sentinel-focused-incident-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(215, 127, 119, 0.1);
+  border: 1px solid rgba(215, 127, 119, 0.28);
+  font-size: 11px;
+  color: #F3F1E9;
+}
+
+.sentinel-focus-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sentinel-focus-info strong {
+  color: #D77F77;
+}
+
+.sentinel-clear-focus-btn {
+  background: transparent;
+  border: none;
+  color: #B2BDB2;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sentinel-clear-focus-btn:hover {
+  color: #D77F77;
+}
+
+/* --- Conversation Transcript Viewport --- */
+.sentinel-transcript-viewport {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 20px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #111512;
+}
+
+.sentinel-transcript-viewport::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sentinel-transcript-viewport::-webkit-scrollbar-track {
+  background: #111512;
+}
+
+.sentinel-transcript-viewport::-webkit-scrollbar-thumb {
+  background: #232B25;
+  border-radius: 3px;
+}
+
+.sentinel-transcript-viewport::-webkit-scrollbar-thumb:hover {
+  background: #354039;
+}
+
+/* --- Professional Quiet Welcome State --- */
+.sentinel-welcome-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 0;
+  max-width: 460px;
+}
+
+.sentinel-welcome-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #191F1B;
+  border: 1px solid #354039;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sentinel-welcome-title {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 23px;
+  font-weight: 600;
+  color: #F3F1E9;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.sentinel-welcome-text {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: #B2BDB2;
+  margin: 0;
+}
+
+.sentinel-welcome-prompts-group {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sentinel-prompts-heading {
+  font-size: 10px;
+  font-weight: 700;
+  color: #78B69A;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.sentinel-welcome-prompt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sentinel-welcome-prompt-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  background: #191F1B;
+  border: 1px solid #354039;
+  border-radius: 7px;
+  color: #F3F1E9;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.sentinel-welcome-prompt-btn:hover {
+  background: #232B25;
+  border-color: #78B69A;
+  transform: translateX(3px);
+}
+
+/* --- Message Cards --- */
+.sentinel-messages-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.sentinel-message-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sentinel-message-card.is-user {
+  align-self: flex-end;
+  background: #232B25;
+  border: 1px solid #354039;
+  border-radius: 9px;
+  padding: 10px 14px;
+  max-width: 88%;
+}
+
+.sentinel-message-card.is-assistant {
+  align-self: stretch;
+  background: transparent;
+  border-bottom: 1px solid rgba(53, 64, 57, 0.45);
+  padding-bottom: 18px;
+}
+
+.sentinel-msg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sentinel-msg-role {
+  font-size: 10px;
+  font-weight: 700;
+  color: #78B69A;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sentinel-message-card.is-user .sentinel-msg-role {
+  color: #C8AA7D;
+}
+
+.sentinel-copy-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #B2BDB2;
+  background: #191F1B;
+  border: 1px solid #354039;
+  border-radius: 4px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sentinel-copy-btn:hover {
+  background: #232B25;
+  color: #F3F1E9;
+  border-color: #78B69A;
+}
+
+.sentinel-user-content {
+  font-size: 13.5px;
+  color: #F3F1E9;
+  line-height: 1.5;
+}
+
+.sentinel-user-p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* --- THE SIGNATURE TIMES NEW ROMAN EDITORIAL ASSISTANT CONTENT --- */
+.sentinel-editorial-content {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 17.5px;
+  line-height: 1.68;
+  color: #F3F1E9;
+  letter-spacing: 0.01em;
+  word-break: break-word;
+}
+
+.sentinel-editorial-content .sentinel-md-h1,
+.sentinel-editorial-content .sentinel-md-h2,
+.sentinel-editorial-content .sentinel-md-h3 {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 18.5px;
+  font-weight: 700;
+  color: #F3F1E9;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
+}
+
+.sentinel-editorial-content .sentinel-md-h4 {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 17px;
+  font-weight: 600;
+  color: #C8AA7D;
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.sentinel-editorial-content .sentinel-md-p {
+  margin: 0 0 12px 0;
+}
+
+.sentinel-editorial-content .sentinel-md-p:last-child {
+  margin-bottom: 0;
+}
+
+.sentinel-editorial-content .sentinel-md-ul,
+.sentinel-editorial-content .sentinel-md-ol {
+  padding-left: 22px;
+  margin: 6px 0 12px 0;
+}
+
+.sentinel-editorial-content .sentinel-md-li {
+  margin-bottom: 5px;
+  line-height: 1.62;
+}
+
+.sentinel-editorial-content .sentinel-md-quote {
+  border-left: 2.5px solid #78B69A;
+  padding-left: 14px;
+  margin: 12px 0;
+  color: #B2BDB2;
+  font-style: italic;
+}
+
+.sentinel-editorial-content strong {
+  font-weight: 700;
+  color: #F3F1E9;
+}
+
+.sentinel-editorial-content em {
+  font-style: italic;
+  color: #C8AA7D;
+}
+
+/* Scrollable tables inside vertical workspace */
+.sentinel-table-wrapper {
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid #354039;
+  border-radius: 6px;
+  background: #191F1B;
+}
+
+.sentinel-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.sentinel-md-table th {
+  background: #232B25;
+  color: #F3F1E9;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 1px solid #354039;
+  text-align: left;
+}
+
+.sentinel-md-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(53, 64, 57, 0.45);
+  color: #F3F1E9;
+}
+
+.sentinel-md-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Monospace preserved strictly for technical references */
+.sentinel-inline-code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  background: rgba(53, 64, 57, 0.45);
+  color: #C8AA7D;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.sentinel-code-block {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  background: #111512;
+  border: 1px solid #354039;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  overflow-x: auto;
+  font-size: 12px;
+  color: #F3F1E9;
+  line-height: 1.5;
+}
+
+.sentinel-md-link {
+  color: #78B69A;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sentinel-md-link:hover {
+  color: #F3F1E9;
+}
+
+/* --- Evidence Citations Block --- */
+.sentinel-citations-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(53, 64, 57, 0.6);
+}
+
+.sentinel-citations-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #C8AA7D;
+  letter-spacing: 0.06em;
+}
+
+.sentinel-citations-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sentinel-citation-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: #191F1B;
+  border: 1px solid #354039;
+  border-radius: 4px;
+  font-size: 10.5px;
+  color: #F3F1E9;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sentinel-citation-pill:hover {
+  background: #232B25;
+  border-color: #C8AA7D;
+  color: #C8AA7D;
+}
+
+/* --- Loading Indicator --- */
+.sentinel-message-card.is-loading {
+  background: #191F1B;
+  border: 1px solid #354039;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.sentinel-loading-body {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #78B69A;
+}
+
+/* --- Contextual Suggested Follow-up Prompts --- */
+.sentinel-contextual-suggestions {
+  padding: 10px 20px 4px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  background: #111512;
+}
+
+.sentinel-suggestions-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #78B69A;
+  letter-spacing: 0.06em;
+}
+
+.sentinel-suggestions-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sentinel-suggestion-chip {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #191F1B;
+  border: 1px solid #354039;
+  color: #B2BDB2;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: normal;
+  text-align: left;
+}
+
+.sentinel-suggestion-chip:hover {
+  background: #232B25;
+  border-color: #78B69A;
+  color: #F3F1E9;
+}
+
+/* --- Multiline Message Composer --- */
+.sentinel-composer {
+  padding: 12px 20px 18px 20px;
+  background: #111512;
+  border-top: 1px solid #354039;
+  flex-shrink: 0;
+}
+
+.sentinel-composer-box {
+  background: #232B25;
+  border: 1px solid #354039;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  transition: border-color 0.15s ease;
+}
+
+.sentinel-composer-box:focus-within {
+  border-color: #78B69A;
+  box-shadow: 0 0 0 2px rgba(120, 182, 154, 0.14);
+}
+
+.sentinel-composer-textarea {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #F3F1E9;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 38px;
+  max-height: 120px;
+  resize: none;
+  padding: 4px 2px;
+}
+
+.sentinel-composer-textarea::placeholder {
+  color: #B2BDB2;
+  opacity: 0.6;
+}
+
+.sentinel-send-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #78B69A;
+  border: none;
+  color: #111512;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.sentinel-send-btn:hover:not(:disabled) {
+  background: #F3F1E9;
+}
+
+.sentinel-send-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* --- Mobile Responsiveness --- */
+@media (max-width: 768px) {
+  .sentinel-drawer {
+    width: 100vw;
+  }
+
+  .sentinel-floating-launcher-container {
+    right: 18px;
+    bottom: 20px;
+  }
+}

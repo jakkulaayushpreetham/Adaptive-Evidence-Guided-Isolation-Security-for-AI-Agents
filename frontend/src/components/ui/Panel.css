@@ -1,0 +1,73 @@
+.aegis-panel {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel), var(--inner-highlight);
+}
+
+.aegis-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.aegis-panel.panel-flush .aegis-panel-header {
+  padding: var(--space-4) var(--space-5);
+}
+
+.aegis-panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.aegis-panel-eyebrow {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.aegis-panel-title {
+  margin: 0;
+}
+
+.aegis-panel-subtitle {
+  margin: 0;
+}
+
+.aegis-panel-body {
+  flex: 1;
+  position: relative;
+}
+
+.aegis-panel:not(.panel-flush) > .aegis-panel-body {
+  padding: var(--space-5);
+}
+
+/* Status variants */
+.aegis-panel.panel-status-normal {
+  border-color: var(--state-allow-border);
+  box-shadow: var(--shadow-panel), var(--state-allow-glow), var(--inner-highlight);
+}
+
+.aegis-panel.panel-status-restricted {
+  border-color: var(--state-restrict-border);
+  box-shadow: var(--shadow-panel), var(--state-restrict-glow), var(--inner-highlight);
+}
+
+.aegis-panel.panel-status-critical {
+  border-color: var(--state-deny-border);
+  box-shadow: var(--shadow-panel), var(--state-deny-glow), var(--inner-highlight);
+}
+
+.aegis-panel.panel-status-cyan {
+  border-color: var(--cyan-brand-border);
+  box-shadow: var(--shadow-panel), var(--cyan-brand-glow), var(--inner-highlight);
+}

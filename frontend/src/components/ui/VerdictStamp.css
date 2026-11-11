@@ -1,0 +1,45 @@
+.verdict-stamp-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: var(--radius-xs);
+  transform: rotate(-6deg);
+  animation: slam-stamp 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  user-select: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.stamp-allowed {
+  border-color: var(--state-allow);
+  background-color: rgba(52, 211, 153, 0.15);
+  color: var(--state-allow);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.35);
+}
+
+.stamp-blocked {
+  border-color: var(--state-deny);
+  background-color: rgba(248, 113, 113, 0.18);
+  color: var(--state-deny);
+  box-shadow: 0 0 16px rgba(248, 113, 113, 0.40);
+}
+
+.verdict-stamp-text {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+@keyframes slam-stamp {
+  0% {
+    transform: scale(2.2) rotate(15deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(-6deg);
+    opacity: 1;
+  }
+}

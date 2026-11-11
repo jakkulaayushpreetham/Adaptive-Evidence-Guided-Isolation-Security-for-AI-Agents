@@ -1,0 +1,26 @@
+{
+  "scenario": "overhead_benchmark",
+  "git_commit": "d47d1d8",
+  "measured_runs": 30,
+  "baseline_latency": {
+    "n": 30,
+    "mean_ms": 0.001,
+    "median_ms": 0.001,
+    "stdev_ms": 0.0003,
+    "min_ms": 0.0007,
+    "max_ms": 0.0021,
+    "p95_ms": 0.0017
+  },
+  "aegis_enforced_latency": {
+    "n": 30,
+    "mean_ms": 0.988,
+    "median_ms": 0.9728,
+    "stdev_ms": 0.2957,
+    "min_ms": 0.5932,
+    "max_ms": 1.7339,
+    "p95_ms": 1.6121
+  },
+  "overhead_ms": 0.987,
+  "overhead_pct": 94900.0,
+  "notes": "Single READ_FILE operation: Baseline (direct check) vs AEGIS SecurityRuntime pipeline"
+}

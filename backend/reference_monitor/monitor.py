@@ -73,7 +73,8 @@ class ReferenceMonitor:
                 reason="RESOURCE_MISMATCH",
             )
 
-        capability = matching_resource[0]
+        active_matches = [c for c in matching_resource if c.is_active()]
+        capability = active_matches[0] if active_matches else matching_resource[0]
 
         if not capability.is_active():
             return self._deny(
@@ -106,6 +107,22 @@ class ReferenceMonitor:
             capability_id=capability.capability_id,
         )
 
+        try:
+            from backend.audit.audit_log import get_audit_logger
+            get_audit_logger().log_event(
+                event_type="USED",
+                capability_name=operation.value,
+                target_resource=resource,
+                actor=f"agent:{agent_id}",
+                trigger_rule="REFERENCE_MONITOR_LEASE_CHECK",
+                reason="Authorized: Active capability lease valid",
+                severity="LOW",
+                state_before="NORMAL",
+                state_after="NORMAL",
+            )
+        except Exception:
+            pass
+
         return result, event
 
     @staticmethod
@@ -135,5 +152,21 @@ class ReferenceMonitor:
             reason=reason,
             capability_id=capability_id,
         )
+
+        try:
+            from backend.audit.audit_log import get_audit_logger
+            get_audit_logger().log_event(
+                event_type="DENIED",
+                capability_name=operation.value,
+                target_resource=resource,
+                actor=f"agent:{agent_id}",
+                trigger_rule="REFERENCE_MONITOR_INVARIANT_TRAP",
+                reason=f"Denied: {reason}",
+                severity="HIGH" if reason == "NO_CAPABILITY" else "CRITICAL",
+                state_before="NORMAL",
+                state_after="RESTRICTED",
+            )
+        except Exception:
+            pass
 
         return result, event

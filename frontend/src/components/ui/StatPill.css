@@ -1,0 +1,98 @@
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 10px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  width: 100%;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.stat-pill:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border-highlight);
+}
+
+.stat-pill-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stat-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stat-pill-dot.dot-allow {
+  background-color: var(--state-allow);
+  box-shadow: 0 0 8px var(--state-allow);
+}
+
+.stat-pill-dot.dot-restrict {
+  background-color: var(--state-restrict);
+  box-shadow: 0 0 8px var(--state-restrict);
+}
+
+.stat-pill-dot.dot-deny {
+  background-color: var(--state-deny);
+  box-shadow: 0 0 8px var(--state-deny);
+}
+
+.stat-pill-dot.dot-cyan {
+  background-color: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.stat-pill-dot.dot-uncertain {
+  background-color: var(--state-uncertain);
+  box-shadow: 0 0 8px var(--state-uncertain);
+}
+
+.stat-pill-label {
+  font-family: var(--font-body);
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.stat-pill-val {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.stat-pill-delta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+}
+
+.stat-pill-delta.delta-positive {
+  color: var(--state-allow);
+  background-color: var(--state-allow-tint);
+}
+
+.stat-pill-delta.delta-negative {
+  color: var(--state-deny);
+  background-color: var(--state-deny-tint);
+}

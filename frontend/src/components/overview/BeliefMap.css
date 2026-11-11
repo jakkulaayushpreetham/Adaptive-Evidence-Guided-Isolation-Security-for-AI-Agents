@@ -1,0 +1,241 @@
+/* =========================================================================
+   BELIEF MAP — Dempster-Shafer Barycentric Triangle
+   Layout: [header] [plot canvas 1fr] [bars 10px + values 15px] [sentence 15px]
+   ========================================================================= */
+
+.belief-map-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel), var(--inner-highlight);
+  padding: 14px 18px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: visible;
+  position: relative;
+}
+
+/* Header */
+.belief-map-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.belief-title-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.title-with-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-with-info .card-title {
+  font-size: 15px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.info-help-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-default);
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.info-help-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+/* Popover */
+.belief-help-popover {
+  position: absolute;
+  top: 52px;
+  right: 18px;
+  width: 290px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-highlight);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  box-shadow: var(--shadow-lg);
+  z-index: 50;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.popover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.close-popover-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.popover-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.popover-list strong {
+  color: var(--text-primary);
+}
+
+/* Canvas Wrapper */
+.belief-canvas-wrapper {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  width: 100%;
+  overflow: visible;
+}
+
+.belief-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+/* Pulse halo on current point */
+@keyframes bmHaloPulse {
+  0% { transform: scale(1); opacity: 0.35; }
+  50% { transform: scale(1.6); opacity: 0.08; }
+  100% { transform: scale(1); opacity: 0.35; }
+}
+
+.bm-halo-pulse {
+  transform-origin: center;
+  animation: bmHaloPulse 2.4s infinite ease-in-out;
+}
+
+/* History Tooltip */
+.bm-tooltip {
+  position: absolute;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-highlight);
+  border-radius: var(--radius-xs);
+  padding: 6px 10px;
+  font-size: 13px;
+  pointer-events: none;
+  transform: translate(-50%, -120%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: var(--shadow-md);
+  z-index: 30;
+  white-space: nowrap;
+}
+
+.bm-tooltip .text-deny { color: var(--state-deny); }
+.bm-tooltip .text-allow { color: var(--state-allow); }
+.bm-tooltip .tt-time { font-size: 12px; color: var(--text-dim); }
+
+/* Bottom: Stacked Bar + Values + Sentence */
+.belief-bars-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+.stacked-progress-track {
+  display: flex;
+  height: 10px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.stacked-seg {
+  height: 100%;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.seg-trust { background-color: var(--state-allow); }
+.seg-suspicion { background-color: var(--state-deny); }
+.seg-uncertain { background-color: #A78BFA; }
+
+.stacked-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.legend-chip-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-text-15 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot-allow { background-color: var(--state-allow); }
+.dot-deny { background-color: var(--state-deny); }
+.dot-uncertain { background-color: #A78BFA; }
+
+.belief-live-sentence {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.4;
+  margin: 0;
+  padding: 6px 10px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+}
+
+/* Light Theme Contrast */
+[data-theme="light"] .belief-map-panel {
+  background-color: #FFFFFF;
+}
+
+[data-theme="light"] .legend-text-15 {
+  color: #0F172A;
+}
+
+[data-theme="light"] .belief-live-sentence {
+  background-color: #F8FAFC;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0F172A;
+}

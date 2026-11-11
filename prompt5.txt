@@ -1,0 +1,296 @@
+<USER_REQUEST>
+# AEGIS — VISUAL TRANSFORMATION ONLY
+## Make GitHub Execution Studio Look Like a Premium Security Product
+
+**CRITICAL: DO NOT TOUCH ANY WORKING FUNCTIONALITY.**
+
+I am attaching a screenshot of my current GitHub Execution Studio.
+
+Previous attempts did not achieve the requested transformation. The interface still looks nearly identical, despite additional technical labels and features.
+
+This time, I want a **genuine, immediately noticeable visual transformation**, not another minor styling pass.
+
+## 1. STRICT SCOPE
+
+This task is FRONTEND PRESENTATION ONLY.
+
+Do not modify:
+
+- Backend files
+- FastAPI endpoints
+- GitHub integration
+- Token handling
+- Reference Monitor
+- Dempster–Shafer engine
+- Capability enforcement
+- Task execution logic
+- Event streaming
+- Security decisions
+- Audit system
+- Existing data models
+- Application-wide navigation
+- Other dashboard pages
+
+Do not delete or replace existing functionality.
+
+Do not add new features.
+
+Do not change button behavior.
+
+Do not alter execution results.
+
+Do not modify API contracts.
+
+Do not change how file selection works.
+
+Do not modify how ALLOW, DENY, or FAILED decisions are calculated.
+
+**Only change the visual presentation of the existing GitHub Studio components and their locally scoped styles.**
+
+Before editing, preserve the existing code safely and record the current frontend build status.
+
+If a change requires modifying security or execution logic, do not make that change.
+
+## 2. THE CURRENT DESIGN PROBLEM
+
+The screenshot shows:
+
+- A nearly black background with little surface distinction.
+- Large, repetitive rectangular stage containers.
+- Small text and excessive monospace typography.
+- Too many borders and outlines.
+- Technical labels competing for attention.
+- A cramped repository explorer.
+- An inspector that looks like stacked debug panels.
+- An execution graph that resembles a vertical list rather than a premium visual experience.
+- Poor visual separation between important and secondary information.
+- Too much empty dark space.
+- A design that looks mechanically generated rather than deliberately crafted.
+
+**I want all of these visual problems corrected.**
+
+Do not solve them by adding more labels, cards, badges, or decorative effects.
+
+## 3. COMPLETELY CHANGE THE VISUAL LANGUAGE
+
+Create a distinctive, professional interface with the design quality of premium enterprise software.
+
+Use a sophisticated **light-neutral or carefully balanced graphite-and-slate theme** for the GitHub Studio, clearly different from the current near-black appearance.
+
+Choose one direction and execute it consistently.
+
+Use:
+
+- Elegant, highly readable sans-serif typography.
+- Monospace only for paths, identifiers, and technical values.
+- Larger and clearer operation titles.
+- Refined spacing and proportions.
+- Softer surfaces with meaningful contrast.
+- Subtle separators instead of borders around everything.
+- One consistent accent color.
+- Minimal, intentional use of red and green.
+- Excellent alignment.
+- High-quality iconography.
+- Refined hover, focus, and selected states.
+
+Remove the visual feeling of stacked terminal windows.
+
+Do not use neon cyberpunk styling, glowing cards, excessive gradients, or generic AI dashboard aesthetics.
+
+## 4. TRANSFORM THE EXECUTION CANVAS VISUALLY
+
+This is the most important part.
+
+Keep the existing execution nodes, data, order, statuses, event handlers, and functionality.
+
+But redesign how they are rendered.
+
+Replace the visual impression of huge stacked rectangular cards with an elegant **security execution timeline**.
+
+Design goals:
+
+- A clearly visible central execution spine.
+- Compact, beautifully spaced operation nodes.
+- Meaningful connections between stages.
+- Strong hierarchy between stage titles and operations.
+- Refined status indicators.
+- Concise operation summaries.
+- Clear active-node emphasis.
+- Readable timing and metadata.
+- Visually distinct ALLOW, DENY, and ERROR states.
+- Less wasted vertical space.
+- No overlapping content.
+
+The execution should look like a professional interactive systems diagram, not a stack of debug panels.
+
+Use existing execution state for visual transitions.
+
+Do not create fake events or delays.
+
+Do not change how execution runs.
+
+## 5. REFINEMENT OF THE LEFT PANEL
+
+Keep all repository functionality unchanged.
+
+Redesign only its presentation.
+
+Improve:
+
+- Repository URL input.
+- Branch field.
+- Token input.
+- Connection summary.
+- File list.
+- File selection.
+- Search.
+- File metadata.
+
+Make file rows clean, compact, and aligned.
+
+Fix the cramped repository connection card.
+
+Use consistent row heights.
+
+Make the selected-file count visually clear.
+
+Preserve the existing rule that final ALLOW/BLOCKED labels are displayed only after execution completes.
+
+Do not reveal final file verdicts early.
+
+## 6. REFINEMENT OF THE RIGHT INSPECTOR
+
+Keep all existing inspector information and interactions.
+
+Redesign it as a premium detail panel.
+
+Instead of multiple heavy bordered cards, use a clean hierarchy:
+
+Current Operation
+
+Authorization
+
+GitHub Execution
+
+Security Evidence
+
+Use subtle dividers, readable labels, aligned values, and expandable detail sections where already supported.
+
+Reduce visual clutter.
+
+Improve readability.
+
+Do not remove technical evidence.
+
+Do not invent new evidence.
+
+## 7. CINEMATIC VISUAL POLISH WITHOUT LOGIC CHANGES
+
+Enhance the existing execution animation using presentation-only changes.
+
+Use:
+
+- Elegant active-node transitions.
+- Smooth connection highlighting.
+- Subtle status transitions.
+- Refined inspector transitions.
+- Gentle scrolling to the active operation.
+- Coordinated final-result appearance.
+
+All transitions must use the existing execution lifecycle.
+
+No fake progress.
+
+No arbitrary backend delays.
+
+No changes to security logic.
+
+No new execution engine.
+
+Keep motion subtle and professional.
+
+Respect reduced-motion preferences.
+
+## 8. MAKE THE DIFFERENCE OBVIOUS
+
+This is a mandatory acceptance criterion.
+
+The finished GitHub Studio must look **substantially different** from the attached screenshot.
+
+Simply changing:
+
+- Border colors
+- Button colors
+- Badge styles
+- Font weights
+- A few margins
+
+is NOT sufficient.
+
+The improvement must be immediately noticeable in:
+
+- Overall theme
+- Visual hierarchy
+- Execution timeline composition
+- Panel proportions
+- Typography
+- Spacing
+- Surface design
+- Inspector presentation
+- File explorer presentation
+
+Do not claim a major redesign if the result still looks essentially the same.
+
+## 9. VERIFY THE RESULT VISUALLY
+
+Before completion:
+
+1. Start the existing frontend.
+2. Open GitHub Studio in a browser.
+3. Capture a screenshot at 1440×900.
+4. Compare it against the supplied screenshot.
+5. Check whether the visual transformation is obvious.
+6. If it still looks the same, continue improving the presentation.
+7. Test at 1366×768 and 1920×1080.
+8. Check for clipped text, overlapping panels, and horizontal overflow.
+9. Run the frontend production build.
+10. Confirm all existing controls still function.
+
+Do not claim visual verification unless a browser screenshot was actually captured.
+
+## 10. STRICT CHANGE BOUNDARY
+
+At the end, report:
+
+- Exact frontend files changed.
+- Visual differences achieved.
+- Before/after screenshots, if browser inspection is available.
+- Frontend build result.
+- Confirmation that no backend or security logic was modified.
+- Any limitations.
+
+If you need to change anything outside the GitHub Studio presentation layer, stop and explain why.
+
+**DO NOT TOUCH ANYTHING THAT IS WORKING.**
+
+**DO NOT ADD MORE FEATURES.**
+
+**DO NOT REBUILD THE APPLICATION.**
+
+**DO NOT MODIFY SECURITY LOGIC.**
+
+**MAKE THE EXISTING SCREEN VISUALLY EXCEPTIONAL.**
+
+Start by inspecting the current GitHub Studio component tree and its scoped styles, then implement the visual transformation directly.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-10-11T19:55:26+05:30.
+
+The user's current state is as follows:
+Active Document: c:\Users\Ayush Preetham\OneDrive\Desktop\OS CASE STUDY - ADAPTIVE OS - 2\OS CASE STUDY - ADAPTIVE OS\AEGIS-AI\backend\github\security_patterns.py (LANGUAGE_PYTHON)
+Cursor is on line: 1
+Other open documents:
+- c:\Users\Ayush Preetham\OneDrive\Desktop\OS CASE STUDY - ADAPTIVE OS - 2\OS CASE STUDY - ADAPTIVE OS\AEGIS-AI\backend\github\security_patterns.py (LANGUAGE_PYTHON)
+Running terminal commands:
+- npm run dev (in c:\Users\Ayush Preetham\OneDrive\Desktop\OS CASE STUDY - ADAPTIVE OS - 2\OS CASE STUDY - ADAPTIVE OS\AEGIS-AI\frontend, running for 14m30s)
+</ADDITIONAL_METADATA>

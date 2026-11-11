@@ -1091,7 +1091,7 @@ export default function AgentActionScheduler({
                 <span className="task-plan-review">AI proposal · awaiting approval</span>
               </div>
               <div className="task-plan-meta" aria-label="AI analysis metadata">
-                <span><Sparkles className="w-3 h-3" />{analysis.provider === 'ollama' ? 'On-device AI' : analysis.provider === 'gemini' ? 'Gemini' : 'OpenAI'}</span>
+                <span><Sparkles className="w-3 h-3" />{analysis.provider === 'groq' ? 'Groq LPU' : analysis.provider === 'ollama' ? 'On-device AI' : analysis.provider === 'gemini' ? 'Gemini' : 'OpenAI'}</span>
                 <span>{analysis.model}</span>
                 <span>{analysis.latency_ms?.toLocaleString()} ms</span>
                 {analysis.usage?.total_tokens > 0 && <span>{analysis.usage.total_tokens.toLocaleString()} tokens</span>}

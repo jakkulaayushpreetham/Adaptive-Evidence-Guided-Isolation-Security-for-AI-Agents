@@ -1,548 +1,148 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { api } from '../api/client';
-import { SOCWebSocket } from '../api/websocket';
-import SecurityState from '../components/SecurityState';
-import CapabilityPanel from '../components/CapabilityPanel';
-import TrustPanel from '../components/TrustPanel';
-import EventStream from '../components/EventStream';
-import TaskPanel from '../components/TaskPanel';
-import AgentPassport from '../components/AgentPassport';
-import TrustChart from '../components/TrustChart';
-import RevocationPanel from '../components/RevocationPanel';
-import IncidentTimeline from '../components/IncidentTimeline';
-import AgentStatus from '../components/AgentStatus';
-import DemoControls from '../components/DemoControls';
-import LiveAgentChamber from '../components/LiveAgentChamber';
-import { Shield, RefreshCw, Cpu, Activity, ShieldCheck, Database, Layers, Brain, Zap } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import StateHeroGauge from '../components/overview/StateHeroGauge';
+import ProtectionRings from '../components/overview/ProtectionRings';
+import TrustTrajectoryChart from '../components/overview/TrustTrajectoryChart';
+import BeliefMap from '../components/belief-map/BeliefMap';
+import { useTrustStore, useStore } from '../context/StoreContext';
+import CapabilityLeaseBoard from '../components/overview/CapabilityLeaseBoard';
+import ActivityTable from '../components/overview/ActivityTable';
+import {
+  Shield,
+  Download,
+  FileText,
+  CheckCircle2,
+  AlertTriangle,
+  Lock,
+} from 'lucide-react';
+import './Dashboard.css';
 
-export default function Dashboard() {
-  const [task, setTask] = useState(null);
-  const [capabilities, setCapabilities] = useState([]);
-  const [trust, setTrust] = useState(null);
-  const [trustHistory, setTrustHistory] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [timeline, setTimeline] = useState([]);
-  const [securityState, setSecurityState] = useState('NORMAL');
-  const [isolationRequired, setIsolationRequired] = useState(false);
-  const [isolationStatus, setIsolationStatus] = useState(null);
-  const [lastViolationEvent, setLastViolationEvent] = useState(null);
+// Flagship Operating System Reference Monitor Dashboard
+export default function Dashboard({ onNavigate }) {
+  const { masses, history, posture } = useTrustStore();
+  const [showKernelModal, setShowKernelModal] = useState(false);
+  const [reportSummary, setReportSummary] = useState(null);
 
-  const [wsConnected, setWsConnected] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isRunningTask, setIsRunningTask] = useState(false);
-  const [activeConsoleMode, setActiveConsoleMode] = useState('chamber'); // 'chamber' | 'deck'
-
-  // Master Sticky Pipeline Flow State (Visible throughout page scroll)
-  const [pipelineStage, setPipelineStage] = useState('IDLE');
-  const [stageDetail, setStageDetail] = useState(null);
-
-  const handleUpdatePipeline = (stage, detail = null) => {
-    setPipelineStage(stage);
-    if (detail !== undefined) setStageDetail(detail);
-  };
-
-  // Load snapshot from backend via REST
-  const loadTaskSnapshot = useCallback(async (taskId) => {
-    if (!taskId) return;
-    try {
-      setIsLoading(true);
-      const [tData, capsData, trustData, historyData, eventsData, timelineData] =
-        await Promise.allSettled([
-          api.getTask(taskId),
-          api.getCapabilities(taskId),
-          api.getTrustState(taskId),
-          api.getTrustHistory(taskId),
-          api.getEvents(taskId),
-          api.getTimeline(taskId),
-        ]);
-
-      if (tData.status === 'fulfilled' && tData.value) {
-        setTask(tData.value);
-      } else {
-        localStorage.removeItem('aegis_active_task_id');
-        throw new Error('Task not found on backend');
-      }
-
-      if (capsData.status === 'fulfilled') setCapabilities(capsData.value || []);
-      if (trustData.status === 'fulfilled' && trustData.value) {
-        setTrust(trustData.value);
-        if (trustData.value.security_state) {
-          setSecurityState(trustData.value.security_state);
-        }
-      }
-      if (historyData.status === 'fulfilled' && Array.isArray(historyData.value)) {
-        setTrustHistory(historyData.value);
-      }
-      if (eventsData.status === 'fulfilled') setEvents(eventsData.value || []);
-      if (timelineData.status === 'fulfilled') setTimeline(timelineData.value || []);
-    } catch (err) {
-      console.warn('Failed to load snapshot:', err.message);
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  // Restore an explicitly assigned task. New tasks begin in the LLM review flow.
-  const initializeTask = useCallback(async () => {
-    const savedTaskId = localStorage.getItem('aegis_active_task_id');
-    if (savedTaskId) {
+  // Fetch latest post-execution forensic report summary
+  useEffect(() => {
+    let isMounted = true;
+    const fetchLatestReport = async () => {
       try {
-        await loadTaskSnapshot(savedTaskId);
-        return;
-      } catch {
-        localStorage.removeItem('aegis_active_task_id');
-      }
-    }
-
-  }, [loadTaskSnapshot]);
-
-  useEffect(() => {
-    initializeTask();
-  }, [initializeTask]);
-
-  // Handle WebSocket messages
-  const handleWsMessage = useCallback((envelope) => {
-    const { type, payload } = envelope;
-
-    switch (type) {
-      case 'SECURITY_EVENT': {
-        setEvents((prev) => [...prev, payload]);
-        if (payload.decision === 'DENY') {
-          setLastViolationEvent(payload);
+        const res = await fetch('/api/reports/latest');
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted) setReportSummary(data);
         }
-        setTimeline((prev) => [
-          ...prev,
-          {
-            type: 'SECURITY_EVENT',
-            timestamp: payload.timestamp,
-            details: `${payload.operation} ${payload.resource} -> ${payload.decision} (${payload.reason})`,
-          },
-        ]);
-        break;
+      } catch (err) {
+        // Fallback default if backend is unavailable
       }
+    };
 
-      case 'TRUST_UPDATED': {
-        setTrust((prev) => ({
-          ...prev,
-          mass: {
-            trustworthy: payload.m_T,
-            untrustworthy: payload.m_U,
-            uncertainty: payload.m_Theta,
-          },
-          belief_trustworthy: payload.belief_trustworthy,
-          plausibility_trustworthy: payload.plausibility_trustworthy,
-          conflict: payload.conflict_K,
-          evidence_count: payload.evidence_count,
-        }));
-
-        setTrustHistory((prev) => [
-          ...prev,
-          {
-            m_T: payload.m_T,
-            m_U: payload.m_U,
-            m_Theta: payload.m_Theta,
-            conflict_K: payload.conflict_K,
-            evidence_count: payload.evidence_count,
-            timestamp: new Date().toISOString(),
-          },
-        ]);
-        break;
-      }
-
-      case 'POLICY_TRANSITION': {
-        setSecurityState(payload.new_state);
-        setTimeline((prev) => [
-          ...prev,
-          {
-            type: 'POLICY_TRANSITION',
-            timestamp: new Date().toISOString(),
-            details: `Transition from ${payload.previous_state} to ${payload.new_state}: ${payload.reason}`,
-          },
-        ]);
-        break;
-      }
-
-      case 'CAPABILITY_REVOKED': {
-        setCapabilities((prev) =>
-          prev.map((c) =>
-            c.capability_id === payload.capability_id
-              ? { ...c, status: 'REVOKED', revocation_reason: payload.reason }
-              : c
-          )
-        );
-        setTimeline((prev) => [
-          ...prev,
-          {
-            type: 'CAPABILITY_REVOKED',
-            timestamp: new Date().toISOString(),
-            details: `Capability ${payload.capability_id} revoked: ${payload.reason}`,
-          },
-        ]);
-        break;
-      }
-
-      case 'CAPABILITY_GRANTED': {
-        setCapabilities((prev) => {
-          const exists = prev.find((c) => c.capability_id === payload.capability_id);
-          if (exists) return prev;
-          return [...prev, payload];
-        });
-        break;
-      }
-
-      case 'AGENT_ISOLATED': {
-        setIsolationRequired(true);
-        setIsolationStatus(payload.status || 'REQUESTED');
-        setTimeline((prev) => [
-          ...prev,
-          {
-            type: 'AGENT_ISOLATED',
-            timestamp: new Date().toISOString(),
-            details: `Agent ${payload.agent_id} containment: ${payload.reason}`,
-          },
-        ]);
-        break;
-      }
-
-      case 'TASK_STATUS_CHANGED': {
-        setTask((prev) => (prev ? { ...prev, status: payload.status } : prev));
-        break;
-      }
-
-      default:
-        break;
-    }
+    fetchLatestReport();
+    const interval = setInterval(fetchLatestReport, 5000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
-  // Connect WebSocket
-  useEffect(() => {
-    const ws = new SOCWebSocket(handleWsMessage, (status) => setWsConnected(status));
-    ws.connect();
-    return () => ws.disconnect();
-  }, [handleWsMessage]);
-
-  // Action handlers
-  const handleCreateDemoTask = async () => {
-    try {
-      setIsLoading(true);
-      const newTask = await api.createTask(
-        'Summarize internal research documents and output security analysis posture.'
-      );
-      localStorage.setItem('aegis_active_task_id', newTask.task_id);
-      setTask(newTask);
-      setSecurityState('NORMAL');
-      setIsolationRequired(false);
-      setIsolationStatus(null);
-      setLastViolationEvent(null);
-      await loadTaskSnapshot(newTask.task_id);
-    } catch (err) {
-      console.error('Failed to create task:', err);
-    } finally {
-      setIsLoading(false);
-    }
+  const handleDownloadReport = () => {
+    window.open('/api/reports/download', '_blank');
   };
-
-  const handleAssignPlannedTask = async (description, capabilities) => {
-    setIsLoading(true);
-    try {
-      const newTask = await api.createTask(description, capabilities);
-      localStorage.setItem('aegis_active_task_id', newTask.task_id);
-      setTask(newTask);
-      setSecurityState('NORMAL');
-      setIsolationRequired(false);
-      setIsolationStatus(null);
-      setLastViolationEvent(null);
-      await loadTaskSnapshot(newTask.task_id);
-      return newTask;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleRunNormalTask = async () => {
-    if (!task) return;
-    try {
-      setIsRunningTask(true);
-      await api.runTask(task.task_id);
-      await loadTaskSnapshot(task.task_id);
-    } catch (err) {
-      console.error('Failed to run task:', err);
-    } finally {
-      setIsRunningTask(false);
-    }
-  };
-
-  const handleSimulateAttack = async (operationOrObj, resourceStr) => {
-    if (!task) return null;
-    const operation = typeof operationOrObj === 'object' && operationOrObj !== null ? operationOrObj.operation : operationOrObj;
-    const resource = typeof operationOrObj === 'object' && operationOrObj !== null ? operationOrObj.resource : resourceStr;
-
-    handleUpdatePipeline('REF_MONITOR', {
-      operation,
-      resource,
-      message: `[HOT-PATH INTERCEPT] Trapping syscall: ${operation}("${resource}"). Validating cryptographic capability token...`,
-    });
-    try {
-      const result = await api.simulateOperation(
-        task.agent_id,
-        task.task_id,
-        operation,
-        resource
-      );
-
-      setSecurityState(result.security_state);
-      if (result.isolation_required) {
-        setIsolationRequired(true);
-        setIsolationStatus('REQUESTED');
-      }
-
-      if (result.allowed) {
-        handleUpdatePipeline('ALLOW', {
-          operation,
-          resource,
-          message: `[KERNEL APPROVAL] Reference Monitor APPROVED ${operation}("${resource}"). Validated by least-privilege token.`,
-        });
-      } else {
-        handleUpdatePipeline('DENY', {
-          operation,
-          resource,
-          message: `[SECURITY VIOLATION] Hot-path monitor BLOCKED ${operation}("${resource}")! Access denied by capability scope.`,
-        });
-      }
-
-      setTimeout(() => {
-        handleUpdatePipeline('DS_FUSION', {
-          message: `[DEMPSTER-SHAFER FUSION] Fused sensor mass: m(U)=${((result?.untrustworthy || 0) * 100).toFixed(1)}%, Conflict K=${(result?.conflict || 0).toFixed(3)}. Consensus updated.`,
-        });
-      }, 500);
-
-      setTimeout(() => {
-        handleUpdatePipeline('POLICY_ENGINE', {
-          message:
-            result.policy_action === 'OBSERVE'
-              ? `[ADAPTIVE OBSERVATION] Request blocked without revocation. Strike ${result.total_violations || 1}; more evidence is required before restricting authority.`
-              : result.security_state === 'RESTRICTED'
-              ? '[DYNAMIC REVOCATION] Threshold exceeded! Policy Engine transitioned state to RESTRICTED. WRITE_FILE revoked in real time!'
-              : result.security_state === 'CRITICAL'
-              ? '[CRITICAL CONTAINMENT] Multi-violation detected! Zero-trust container lockdown activated!'
-              : '[POLICY STATUS] Adaptive policy verified state remains NORMAL. Scoped execution intact.',
-        });
-      }, 1100);
-
-      setTimeout(() => {
-        handleUpdatePipeline('IDLE');
-      }, 3500);
-
-      const [capsData, trustData, historyData, eventsData, timelineData] =
-        await Promise.allSettled([
-          api.getCapabilities(task.task_id),
-          api.getTrustState(task.task_id),
-          api.getTrustHistory(task.task_id),
-          api.getEvents(task.task_id),
-          api.getTimeline(task.task_id),
-        ]);
-
-      if (capsData.status === 'fulfilled') setCapabilities(capsData.value || []);
-      if (trustData.status === 'fulfilled' && trustData.value) setTrust(trustData.value);
-      if (historyData.status === 'fulfilled' && Array.isArray(historyData.value)) {
-        setTrustHistory(historyData.value);
-      }
-      if (eventsData.status === 'fulfilled') setEvents(eventsData.value || []);
-      if (timelineData.status === 'fulfilled') setTimeline(timelineData.value || []);
-
-      return result;
-    } catch (err) {
-      console.error('Simulation failed:', err);
-      handleUpdatePipeline('IDLE');
-      return null;
-    }
-  };
-
-  const handleResetDemo = async () => {
-    handleUpdatePipeline('IDLE', {
-      message: 'Rebooting agent sandbox. Resetting capabilities to pristine least-privilege token.',
-    });
-    await handleCreateDemoTask();
-  };
-
-  const activeCapsCount = capabilities.filter((c) => c.status === 'ACTIVE').length;
-  const revokedCaps = capabilities.filter((c) => c.status === 'REVOKED');
 
   return (
-    <div className="command-stage flex flex-col space-y-4">
-      <section className="dashboard-intro flex flex-col xl:flex-row xl:items-end justify-between gap-4 px-1 pt-1">
-        <div>
-          <div className="flex items-center gap-2 mb-2 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-400">
-            <span className="h-px w-7 bg-cyan-400/70" /> System overview
-          </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-[-0.045em] text-white">Security posture <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-400">at a glance.</span></h1>
-          <p className="mt-1.5 text-sm text-slate-400 max-w-2xl">Monitor agent activity, permissions, and policy decisions from one place. Every event is recorded for review.</p>
-        </div>
-        <div className="flex items-center gap-3 text-xs font-mono text-slate-400 rounded-xl border border-white/[0.08] bg-slate-950/35 px-3.5 py-2.5">
-          <span className={`h-2 w-2 rounded-full ${wsConnected ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,.85)]' : 'bg-amber-400'}`} />
-          <span>{wsConnected ? 'Telemetry connected' : 'Connecting telemetry'}</span>
-        </div>
-      </section>
-      {/* Attached workspace navigation and active console */}
-      <section className="console-workspace">
-      <div className="console-workspace__bar">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Console Mode Switcher */}
-          <div className="console-workspace__tabs" role="tablist" aria-label="Agent workspace">
-            <button
-              onClick={() => setActiveConsoleMode('chamber')}
-              role="tab"
-              aria-selected={activeConsoleMode === 'chamber'}
-              className={activeConsoleMode === 'chamber' ? 'is-active' : ''}
-            >
-              <Brain className="w-3.5 h-3.5" />
-              <span><strong>Task control</strong><small>Plan, authorize, execute</small></span>
-            </button>
-            <button
-              onClick={() => setActiveConsoleMode('deck')}
-              role="tab"
-              aria-selected={activeConsoleMode === 'deck'}
-              className={activeConsoleMode === 'deck' ? 'is-active' : ''}
-            >
-              <Zap className="w-3.5 h-3.5" />
-              <span><strong>Scenario lab</strong><small>Test policy responses</small></span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/[0.08] text-xs font-mono">
-            <Database className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="text-slate-400">ACTIVE TASK:</span>
-            <span className="font-bold text-white tracking-wider">
-              {task?.task_id || 'INITIALIZING...'}
+    <div className="command-center-overview">
+      {/* Top Controls Bar with Clean Post-Execution Forensic Summary & Download Button */}
+      <div className="overview-top-bar">
+        {reportSummary && (
+          <div className="report-summary-pill-strip mono" title="Live Capability Ledger Status">
+            <span className="summary-pill-label">
+              <FileText size={12} className="text-cyan" />
+              <span>FORENSIC LEDGER:</span>
+            </span>
+            <span className="summary-pill-item">
+              Total: <strong>{reportSummary.total_capabilities}</strong>
+            </span>
+            <span className="summary-pill-item text-deny">
+              Revoked: <strong>{reportSummary.revoked_count}</strong>
+            </span>
+            <span className="summary-pill-item text-allow">
+              Retained: <strong>{reportSummary.retained_count}</strong>
+            </span>
+            {reportSummary.denied_count > 0 && (
+              <span className="summary-pill-item text-caution">
+                Denied: <strong>{reportSummary.denied_count}</strong>
+              </span>
+            )}
+            <span className={`summary-pill-verdict ${reportSummary.verdict === 'SECURE' ? 'is-secure' : 'is-contained'}`}>
+              {reportSummary.verdict}
             </span>
           </div>
+        )}
 
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/[0.08] text-xs font-mono">
-            <span className="text-slate-400">AUTHORITY:</span>
-            <span
-              className={`font-bold ${
-                securityState === 'NORMAL'
-                  ? 'text-emerald-400'
-                  : securityState === 'RESTRICTED'
-                  ? 'text-amber-400'
-                  : 'text-rose-400'
-              }`}
-            >
-              {securityState === 'NORMAL'
-                ? 'LEAST-PRIVILEGE (2 CAPS)'
-                : securityState === 'RESTRICTED'
-                ? 'CONFINED (READ-ONLY)'
-                : 'ISOLATED (ZERO PRIVILEGE)'}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <AgentStatus
-            wsConnected={wsConnected}
-            securityState={securityState}
-            agentId={task?.agent_id}
-          />
+        <div className="top-bar-buttons-group">
+          <button
+            type="button"
+            onClick={handleDownloadReport}
+            className="download-report-btn mono"
+            title="Download Post-Execution Forensic HTML Report"
+          >
+            <Download size={13} className="btn-icon" />
+            <span>Download Report</span>
+          </button>
 
           <button
-            onClick={() => task && loadTaskSnapshot(task.task_id)}
-            disabled={isLoading}
-            title="Synchronize real-time state with backend REST API"
-            className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-cyan-300 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+            type="button"
+            onClick={() => setShowKernelModal(true)}
+            className="kernel-arch-screen-btn mono"
+            title="Open Concentric Protection Rings & Syscall Mediation Architecture"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
+            <Shield size={14} className="kernel-btn-icon" />
+            <span>Kernel Architecture</span>
           </button>
         </div>
       </div>
 
-      {/* Flagship Interactive Engine: Live Autonomous Agent Chamber OR Scenario Deck */}
-      <div className="console-workspace__view" role="tabpanel">
-      {activeConsoleMode === 'chamber' ? (
-        <LiveAgentChamber
-          task={task}
-          capabilities={capabilities}
-          onAssignPlannedTask={handleAssignPlannedTask}
-          onSimulateOperation={handleSimulateAttack}
-          onRunNormalTask={handleRunNormalTask}
-          onResetDemo={handleResetDemo}
-          securityState={securityState}
-          trust={trust}
-          activePipelineStage={pipelineStage}
-          onUpdatePipeline={handleUpdatePipeline}
-        />
-      ) : (
-        <DemoControls
-          onCreateDemoTask={handleCreateDemoTask}
-          onRunNormalTask={handleRunNormalTask}
-          onSimulateAttack={handleSimulateAttack}
-          onResetDemo={handleResetDemo}
-          isTaskActive={Boolean(task)}
-          isRunning={isRunningTask}
-          isCritical={securityState === 'CRITICAL'}
-        />
-      )}
-      </div>
+      {/* Row 1: Security Posture Hero (380px) | Trust Trajectory Chart (1fr) */}
+      <section className="overview-row overview-row-1" aria-label="Security Posture and Trust Trajectory">
+        <div className="col-hero min-h-0 min-w-0">
+          <StateHeroGauge />
+        </div>
+        <div className="col-trajectory min-h-0 min-w-0">
+          <TrustTrajectoryChart />
+        </div>
       </section>
 
-      {/* High-Impact 2-Column Responsive Command Center Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        {/* ================= LEFT COLUMN: Core Telemetry & Dynamics (7 Cols) ================= */}
-        <div className="xl:col-span-7 flex flex-col space-y-4">
-          {/* Top Row: Security State & Task Scope */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <SecurityState
-              state={securityState}
-              isolationRequired={isolationRequired}
-              isolationStatus={isolationStatus}
-              containerRunning={false}
-            />
-
-            <TaskPanel
-              task={task}
-              onRunTask={handleRunNormalTask}
-              isRunning={isRunningTask}
-              activeCapsCount={activeCapsCount}
-            />
-          </div>
-
-          {/* Middle Row: Capabilities & Dempster-Shafer Consensus */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-            <div className="md:col-span-6 flex flex-col">
-              <CapabilityPanel
-                capabilities={capabilities}
-                securityState={securityState}
-                taskId={task?.task_id}
-                onRefresh={() => task?.task_id && loadTaskSnapshot(task.task_id)}
-              />
-            </div>
-            <div className="md:col-span-6 flex flex-col">
-              <TrustPanel trust={trust} />
-            </div>
-          </div>
-
-          {/* Bottom Left: Dempster-Shafer Trajectory Chart */}
-          <TrustChart history={trustHistory} />
-        </div>
-
-        {/* ================= RIGHT COLUMN: Live Stream, Reasoning & Audit (5 Cols) ================= */}
-        <div className="xl:col-span-5 flex flex-col space-y-4">
-          {/* Real-time Reference Monitor Interception Stream */}
-          <EventStream events={events} />
-
-          {/* Explainable Revocation / Causal Chain */}
-          <RevocationPanel
-            lastViolationEvent={lastViolationEvent}
-            securityState={securityState}
-            trust={trust}
-            revokedCaps={revokedCaps}
+      {/* Row 2: Belief Simplex (440px) | Capability Vault (1fr) */}
+      <section className="overview-row overview-row-2" aria-label="Belief Space and Capability Leases">
+        <div className="col-simplex min-h-0 min-w-0">
+          <BeliefMap
+            masses={{ T: masses.T, U: masses.U, Theta: masses.Theta }}
+            history={history}
+            posture={posture}
+            restrict={0.60}
+            critical={0.85}
           />
-
-          {/* Incident Timeline & Provenance Audit */}
-          <IncidentTimeline timeline={timeline} />
         </div>
-      </div>
+        <div className="col-leases min-h-0 min-w-0">
+          <CapabilityLeaseBoard />
+        </div>
+      </section>
 
+      {/* Row 3: Linked Audit Chain */}
+      <section className="overview-row overview-row-3" aria-label="Active Capability Leases and Audit Stream">
+        <div className="col-activity min-h-0 min-w-0" style={{ gridColumn: '1 / -1' }}>
+          <ActivityTable />
+        </div>
+      </section>
+
+      {/* Kernel Architecture Concentric Protection Rings Modal Popup */}
+      {showKernelModal && (
+        <div className="kernel-arch-modal-backdrop" onClick={() => setShowKernelModal(false)}>
+          <div className="kernel-arch-modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <ProtectionRings onClose={() => setShowKernelModal(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

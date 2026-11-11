@@ -257,3 +257,78 @@ def test_policy_validator_allows_modern_operations_and_blocks_credentials():
 
     with pytest.raises(PolicyViolation, match="forbidden"):
         validator.validate(CapabilityProposal(operation=Operation.READ_FILE, resource="/root/.ssh/id_rsa"))
+
+
+class FakeGroqResponse:
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        plan = build_plan(
+            GeneratedCapability(
+                operation="READ_FILE",
+                resource="/workspace/input/research.txt",
+                rationale="Required input.",
+                risk="LOW",
+            ),
+            GeneratedCapability(
+                operation="WRITE_FILE",
+                resource="/workspace/output/summary.txt",
+                rationale="Required output.",
+                risk="MEDIUM",
+            ),
+        )
+        return {
+            "id": "chatcmpl-groq-test",
+            "model": "llama-3.3-70b-versatile",
+            "choices": [
+                {
+                    "message": {
+                        "content": plan.model_dump_json(),
+                    }
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 55,
+                "completion_tokens": 35,
+                "total_tokens": 90,
+            },
+        }
+
+
+class FakeGroqClient:
+    def __init__(self, *args, **kwargs):
+        self.request = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def post(self, url, headers=None, json=None):
+        self.request = (url, headers, json)
+        return FakeGroqResponse()
+
+
+def test_groq_uses_json_mode_and_reports_usage():
+    import os
+    service = TaskAnalyzerService(groq_client_factory=FakeGroqClient)
+    orig_key = os.environ.get("GROQ_API_KEY")
+    os.environ["GROQ_API_KEY"] = "gsk_test_key_for_mocking"
+    try:
+        result = service._analyze_with_groq("Analyze the transactions and write the report.")
+        assert result["provider"] == "groq"
+        assert result["model"] == "llama-3.3-70b-versatile"
+        assert result["usage"] == {
+            "input_tokens": 55,
+            "output_tokens": 35,
+            "total_tokens": 90,
+        }
+        assert [c["operation"] for c in result["capabilities"]] == ["READ_FILE", "WRITE_FILE"]
+    finally:
+        if orig_key is not None:
+            os.environ["GROQ_API_KEY"] = orig_key
+        else:
+            os.environ.pop("GROQ_API_KEY", None)
+

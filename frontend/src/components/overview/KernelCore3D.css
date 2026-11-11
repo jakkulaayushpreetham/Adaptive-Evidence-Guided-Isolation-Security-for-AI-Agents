@@ -1,0 +1,125 @@
+.kernel-core-3d-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 420px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel), var(--inner-highlight);
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+
+.core-3d-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--surface);
+  z-index: 2;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.core-3d-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pulse-test-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: var(--text-mono);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  background-color: var(--state-allow-tint);
+  color: var(--state-allow);
+  border: 1px solid var(--state-allow-border);
+  transition: all var(--transition-fast);
+}
+
+.pulse-test-btn:hover {
+  background-color: rgba(52, 211, 153, 0.22);
+  box-shadow: 0 0 12px var(--state-allow);
+}
+
+.pulse-test-deny {
+  background-color: var(--state-deny-tint);
+  color: var(--state-deny);
+  border-color: var(--state-deny-border);
+}
+
+.pulse-test-deny:hover {
+  background-color: rgba(248, 113, 113, 0.24);
+  box-shadow: 0 0 12px var(--state-deny);
+}
+
+.perf-mode-btn {
+  font-size: var(--text-mono);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.perf-mode-btn:hover {
+  background-color: var(--surface-hover);
+  color: var(--cyan-brand);
+  border-color: var(--cyan-brand-border);
+}
+
+.core-3d-canvas-wrap {
+  flex: 1;
+  min-height: 340px;
+  position: relative;
+  cursor: grab;
+}
+
+.core-3d-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.core-3d-legend-strip {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 5px 14px;
+  background-color: var(--surface-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.legend-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.chip-dot.dot-cyan { background-color: var(--cyan-brand); box-shadow: 0 0 6px var(--cyan-brand); }
+.chip-dot.dot-allow { background-color: var(--state-allow); box-shadow: 0 0 6px var(--state-allow); }
+.chip-dot.dot-core { background-color: #0EA5E9; box-shadow: 0 0 6px #0EA5E9; }
+.chip-dot.dot-ds { background-color: var(--state-uncertain); box-shadow: 0 0 6px var(--state-uncertain); }
+.chip-dot.dot-policy { background-color: var(--state-restrict); box-shadow: 0 0 6px var(--state-restrict); }

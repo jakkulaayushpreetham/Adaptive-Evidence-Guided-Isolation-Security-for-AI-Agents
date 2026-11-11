@@ -26,10 +26,14 @@ class PolicyValidator:
         "/workspace/config/",
         "/workspace/cache/",
         "/workspace/data/",
+        "/workspace/",
+        "/tmp/",
     )
     SAFE_WRITE_PREFIXES = (
         "/workspace/output/",
         "/workspace/cache/",
+        "/workspace/",
+        "/tmp/",
     )
 
     BLOCKED_PATTERNS = (

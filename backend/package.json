@@ -1,0 +1,9 @@
+{
+  "name": "aegis-ai-backend",
+  "version": "0.6.0",
+  "description": "AEGIS-AI Security Controller Backend",
+  "scripts": {
+    "start": "node start.js",
+    "dev": "node start.js"
+  }
+}

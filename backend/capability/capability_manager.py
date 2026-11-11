@@ -49,7 +49,25 @@ class CapabilityManager:
             expires_at=expires_at,
         )
 
-        return self._store.save(capability)
+        saved = self._store.save(capability)
+
+        try:
+            from backend.audit.audit_log import get_audit_logger
+            get_audit_logger().log_event(
+                event_type="GRANTED",
+                capability_name=operation.value,
+                target_resource=resource,
+                actor=f"agent:{agent_id}",
+                trigger_rule="CAPABILITY_GRANT_SPEC",
+                reason="Capability provisioned to task envelope",
+                severity="LOW",
+                state_before="UNLEASED",
+                state_after="ACTIVE",
+            )
+        except Exception:
+            pass
+
+        return saved
 
     def get_active_capabilities(
         self,
@@ -84,8 +102,23 @@ class CapabilityManager:
             )
 
         capability.revoke(reason)
-
         self._store.save(capability)
+
+        try:
+            from backend.audit.audit_log import get_audit_logger
+            get_audit_logger().log_event(
+                event_type="REVOKED",
+                capability_name=capability.operation.value,
+                target_resource=capability.resource,
+                actor=f"agent:{capability.agent_id}",
+                trigger_rule="REVOCATION_CONTROLLER",
+                reason=reason,
+                severity="CRITICAL" if "escape" in reason.lower() or "critical" in reason.lower() else "HIGH",
+                state_before="ACTIVE",
+                state_after="REVOKED",
+            )
+        except Exception:
+            pass
 
         return capability
 
@@ -111,6 +144,21 @@ class CapabilityManager:
                 capability.revoke(reason)
                 self._store.save(capability)
                 revoked.append(capability)
+                try:
+                    from backend.audit.audit_log import get_audit_logger
+                    get_audit_logger().log_event(
+                        event_type="REVOKED",
+                        capability_name=capability.operation.value,
+                        target_resource=capability.resource,
+                        actor=f"agent:{capability.agent_id}",
+                        trigger_rule="REVOCATION_CONTROLLER",
+                        reason=reason,
+                        severity="HIGH",
+                        state_before="ACTIVE",
+                        state_after="REVOKED",
+                    )
+                except Exception:
+                    pass
 
         return tuple(revoked)
 
@@ -132,5 +180,20 @@ class CapabilityManager:
                 capability.revoke(reason)
                 self._store.save(capability)
                 revoked.append(capability)
+                try:
+                    from backend.audit.audit_log import get_audit_logger
+                    get_audit_logger().log_event(
+                        event_type="REVOKED",
+                        capability_name=capability.operation.value,
+                        target_resource=capability.resource,
+                        actor=f"agent:{capability.agent_id}",
+                        trigger_rule="REVOCATION_CONTROLLER",
+                        reason=reason,
+                        severity="CRITICAL",
+                        state_before="ACTIVE",
+                        state_after="REVOKED",
+                    )
+                except Exception:
+                    pass
 
         return tuple(revoked)

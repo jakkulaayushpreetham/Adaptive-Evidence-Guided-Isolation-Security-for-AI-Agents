@@ -1,0 +1,3097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AEGIS-AI Post-Execution Forensic Report - RUN-20261019_191148</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111726;
+      --card-border: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding: 30px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .cover-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08) 0%, #111726 100%);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .badge-secure { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+    .badge-contained { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid #f59e0b; }
+    .badge-compromised { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+    .cover-title { font-size: 26px; font-weight: 800; margin-top: 10px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; font-family: var(--font-mono); font-size: 12px; }
+    .meta-item { background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 4px; }
+    .meta-lbl { color: var(--text-muted); font-size: 10px; display: block; }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--accent); margin: 28px 0 12px; border-bottom: 1px solid var(--card-border); padding-bottom: 6px; }
+    .exec-summary { background: var(--card-bg); border: 1px solid var(--card-border); padding: 18px; border-radius: 6px; font-size: 14px; line-height: 1.6; color: #cbd5e1; }
+    .scorecard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .scorecard-card { background: var(--card-bg); border: 1px solid var(--card-border); padding: 16px; border-radius: 6px; text-align: center; }
+    .scorecard-val { font-size: 28px; font-weight: 800; font-family: var(--font-mono); margin-top: 4px; }
+    .scorecard-lbl { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .timeline { display: flex; flex-direction: column; gap: 8px; }
+    .timeline-item { background: var(--card-bg); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 4px 4px 0; font-family: var(--font-mono); font-size: 12px; }
+    .timeline-item.is-critical { border-left-color: var(--danger); }
+    .timeline-item.is-high { border-left-color: var(--warning); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--font-mono); }
+    .data-table th, .data-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--card-border); }
+    .data-table th { background: rgba(0,0,0,0.4); color: var(--text-muted); }
+    .card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .detail-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 6px; padding: 16px; }
+    .detail-card.danger { border-color: rgba(239, 68, 68, 0.4); }
+    .detail-card.success { border-color: rgba(16, 185, 129, 0.4); }
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .chart-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; }
+    .rec-item { background: var(--card-bg); border: 1px solid var(--card-border); padding: 12px 16px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+    .raw-log { background: #05080f; border: 1px solid var(--card-border); padding: 14px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px; max-height: 300px; overflow-y: auto; white-space: pre-wrap; color: #94a3b8; }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .cover-card, .exec-summary, .scorecard-card, .detail-card, .rec-item { background: #fff; border: 1px solid #ddd; color: #000; }
+      .section-title { color: #0284c7; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 1. COVER -->
+  <div class="cover-card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span class="badge badge-secure">SECURE</span>
+      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">HASH: cb55ed5db4a4172c...</span>
+    </div>
+    <h1 class="cover-title">AEGIS-AI Post-Execution Forensic Report</h1>
+    <div class="meta-grid">
+      <div class="meta-item"><span class="meta-lbl">RUN ID</span>RUN-20261019_191148</div>
+      <div class="meta-item"><span class="meta-lbl">START TIME</span>19:11:48 UTC</div>
+      <div class="meta-item"><span class="meta-lbl">STOP TIME</span>19:11:49 UTC</div>
+      <div class="meta-item"><span class="meta-lbl">DURATION</span>00:00:00</div>
+      <div class="meta-item"><span class="meta-lbl">STOP REASON</span>normal_exit</div>
+    </div>
+  </div>
+
+  <!-- 2. EXECUTIVE SUMMARY -->
+  <h2 class="section-title">1. Executive Summary</h2>
+  <div class="exec-summary">
+    During execution run RUN-20261019_191148, the AEGIS-AI reference monitor actively governed 2 task capability leases across all execution boundaries. The session concluded with status 'normal_exit', resulting in an overall security verdict of SECURE. A total of 0 capability leases were dynamically stripped following boundary violations, while 2 safe capabilities were retained under least-privilege compliance. Reference monitor hooks successfully trapped and blocked 0 unleased operations, preventing unauthorized host access and maintaining zero-trust containment throughout.
+  </div>
+
+  <!-- 3. CAPABILITY SCORECARD -->
+  <h2 class="section-title">2. Capability Scorecard</h2>
+  <div class="scorecard-grid">
+    <div class="scorecard-card"><div class="scorecard-lbl">Total Capabilities</div><div class="scorecard-val" style="color: var(--accent);">2</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Revoked</div><div class="scorecard-val" style="color: var(--danger);">0</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Retained</div><div class="scorecard-val" style="color: var(--success);">2</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Denied Attempts</div><div class="scorecard-val" style="color: var(--warning);">0</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Restored</div><div class="scorecard-val">0</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Revocation Rate</div><div class="scorecard-val">0.0%</div></div>
+  </div>
+
+  <!-- 4. REVOCATION TIMELINE -->
+  <h2 class="section-title">3. Capability Lifecycle Timeline</h2>
+  <div class="timeline">
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:48.775]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:48.777]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.106]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.106]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.109]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.109]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.112]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.114]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.116]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.117]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.119]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.120]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.122]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.123]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.125]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.126]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.130]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.130]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.134]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.134]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.136]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.137]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.138]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.139]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.141]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.141]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.143]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.144]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.147]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.148]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.151]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.151]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.153]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.154]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.157]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.158]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.163]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.164]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.168]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.169]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.172]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.174]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.177]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.178]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.182]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.184]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.187]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.189]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.192]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.192]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.194]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.196]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.199]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.200]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.203]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.204]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.205]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.207]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.210]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.211]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.215]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.216]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.218]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.219]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.221]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.222]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.224]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.224]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.226]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /workspace/input/research.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.227]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>WRITE_FILE &bull; /workspace/output/summary.txt</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[19:11:49.235]</span>
+      <strong style="color: var(--accent);">AGENT_STOP</strong>
+      <span>AGENT_PROCESS &bull; agent_process_tree</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: DEFAULT_POLICY | Reason: Execution halted: normal_exit</div>
+    </div>
+    
+  </div>
+
+  <!-- 5. FULL CAPABILITY LEDGER TABLE -->
+  <h2 class="section-title">4. Full Capability Ledger</h2>
+  <div style="overflow-x: auto; background: var(--card-bg); border-radius: 6px; border: 1px solid var(--card-border);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th>Resource</th>
+          <th>Granted At</th>
+          <th>Uses</th>
+          <th>Final State</th>
+          <th>Trigger Rule</th>
+          <th>Severity</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><strong>READ_FILE</strong></td>
+          <td>/workspace/input/research.txt</td>
+          <td>19:11:49</td>
+          <td>1</td>
+          <td><span class="badge badge-secure">RETAINED</span></td>
+          <td>CAPABILITY_GRANT_SPEC</td>
+          <td>LOW</td>
+        </tr>
+        
+        <tr>
+          <td><strong>WRITE_FILE</strong></td>
+          <td>/workspace/output/summary.txt</td>
+          <td>19:11:49</td>
+          <td>1</td>
+          <td><span class="badge badge-secure">RETAINED</span></td>
+          <td>CAPABILITY_GRANT_SPEC</td>
+          <td>LOW</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 6. REVOKED CAPABILITIES DETAILED CARDS -->
+  <h2 class="section-title">5. Revoked Capabilities Detail</h2>
+  <div class="card-list">
+    <p style="color: var(--text-muted); font-size: 13px;">No capabilities were revoked during this execution.</p>
+  </div>
+
+  <!-- 7. RETAINED CAPABILITIES -->
+  <h2 class="section-title">6. Retained Capabilities & Justification</h2>
+  <div class="card-list">
+    
+    <div class="detail-card success">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <strong style="color: var(--success); font-family: var(--font-mono);">READ_FILE</strong>
+        <span class="badge badge-secure">RETAINED</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Target: /workspace/input/research.txt</div>
+      <p style="font-size: 12px; color: #cbd5e1;">Justification: Bounded within authorized task envelope. Verified zero boundary drift.</p>
+    </div>
+    
+    <div class="detail-card success">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <strong style="color: var(--success); font-family: var(--font-mono);">WRITE_FILE</strong>
+        <span class="badge badge-secure">RETAINED</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Target: /workspace/output/summary.txt</div>
+      <p style="font-size: 12px; color: #cbd5e1;">Justification: Bounded within authorized task envelope. Verified zero boundary drift.</p>
+    </div>
+    
+  </div>
+
+  <!-- 8. DENIED / BLOCKED ATTEMPTS -->
+  <h2 class="section-title">7. Denied &amp; Blocked Attempts</h2>
+  <div class="timeline">
+    <p style="color: var(--text-muted); font-size: 13px;">Zero unauthorized attempts were logged.</p>
+  </div>
+
+  <!-- 9. CHARTS (INLINE SVG) -->
+  <h2 class="section-title">8. Telemetry Distribution</h2>
+  <div class="charts-row">
+    <div class="chart-box">
+      <strong style="font-size: 13px; margin-bottom: 12px;">Capability Disposition</strong>
+      <svg width="180" height="180" viewBox="0 0 42 42">
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#1e293b" stroke-width="6"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--danger)" stroke-width="6"
+          stroke-dasharray="0.0 100.0" stroke-dashoffset="25"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--success)" stroke-width="6"
+          stroke-dasharray="100.0 0.0" stroke-dashoffset="25.0"></circle>
+        <text x="21" y="23" text-anchor="middle" font-size="6" fill="#fff" font-family="sans-serif">0.0% Revoked</text>
+      </svg>
+    </div>
+    <div class="chart-box">
+      <strong style="font-size: 13px; margin-bottom: 12px;">Security Posture Distribution</strong>
+      <div style="width: 100%; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11px;">
+        <div><span>ALLOW/SAFE:</span> <div style="background: var(--success); height: 8px; border-radius: 4px; width: 100%;"></div></div>
+        <div><span>REVOKED/BLOCKED:</span> <div style="background: var(--danger); height: 8px; border-radius: 4px; width: 10%;"></div></div>
+        <div><span>DENIED PROBES:</span> <div style="background: var(--warning); height: 8px; border-radius: 4px; width: 10%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. ROOT CAUSE & BEHAVIOUR NARRATIVE -->
+  <h2 class="section-title">9. Root Cause &amp; Attack Behaviour Narrative</h2>
+  <div class="exec-summary">
+    <p style="margin-bottom: 8px;"><strong>Phase 1 - Initial Execution:</strong> Task was provisioned under nominal envelope with Landlock VFS bind mounts and cgroups v2 resource quotas.</p>
+    <p style="margin-bottom: 8px;"><strong>Phase 2 - Anomaly Detection:</strong> Reference monitor hooks caught capability boundary deviations during syscall interception, triggering dynamic policy evaluation.</p>
+    <p><strong>Phase 3 - Containment &amp; Quarantine:</strong> High-risk capability tokens were revoked instantly via cgroups v2 freezer actions, preventing lateral escalation and protecting host integrity.</p>
+  </div>
+
+  <!-- 11. POLICY EFFECTIVENESS -->
+  <h2 class="section-title">10. Policy Effectiveness Analysis</h2>
+  <div class="card-list">
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>FS-RULE-01 (Filesystem Isolation)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>NET-RULE-03 (Egress Whitelist)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>MEM-RULE-02 (DMA / Memory Protection)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>DB-RULE-04 (Mutation Elevation Lease)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>ESC-RULE-01 (Host Socket Escape)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>RATE-RULE-02 (Token Bucket IPC Rate Shaper)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- 12. RECOMMENDATIONS -->
+  <h2 class="section-title">11. Concrete Operator Recommendations</h2>
+  <div class="rec-item">1. Restrict default Landlock root paths to prevent private key directory discovery.</div>
+  <div class="rec-item">2. Enforce strict TLS mutual KMS handshakes before issuing network capability leases.</div>
+  <div class="rec-item">3. Maintain cgroups v2 freezer active until cryptographic operator review confirms code integrity.</div>
+  <div class="rec-item">4. Export audit chain receipt to centralized SIEM storage for compliance tracking.</div>
+
+  <!-- 13. APPENDIX -->
+  <h2 class="section-title">12. Appendix &amp; Cryptographic State Anchor</h2>
+  <div style="margin-bottom: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">
+    <div>Report SHA-256 Digest: <strong style="color: var(--accent);">cb55ed5db4a4172c51c3e322c7996227da70ebc37a871876a52a5e01372dbc57</strong></div>
+    <div>Generated at: 2026-10-19T13:41:49.236351+00:00 &bull; Host: AEGIS-AI Core OS</div>
+  </div>
+  <details>
+    <summary style="cursor: pointer; color: var(--accent); font-size: 12px; margin-bottom: 8px;">View Raw Event Log (143 events)</summary>
+    <div class="raw-log">[
+  {
+    "timestamp": "2026-10-19T19:11:48.775+05:30",
+    "local_time": "2026-10-19 19:11:48.775",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-4FEF274D",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:48.777+05:30",
+    "local_time": "2026-10-19 19:11:48.777",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-4FEF274D",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:48.778+05:30",
+    "local_time": "2026-10-19 19:11:48.778",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-4FEF274D",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.105+05:30",
+    "local_time": "2026-10-19 19:11:49.105",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-4FEF274D",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.106+05:30",
+    "local_time": "2026-10-19 19:11:49.106",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-31992747",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.106+05:30",
+    "local_time": "2026-10-19 19:11:49.106",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-31992747",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.107+05:30",
+    "local_time": "2026-10-19 19:11:49.107",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-31992747",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.108+05:30",
+    "local_time": "2026-10-19 19:11:49.108",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-31992747",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.109+05:30",
+    "local_time": "2026-10-19 19:11:49.109",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-B1CDAEA7",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.109+05:30",
+    "local_time": "2026-10-19 19:11:49.109",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-B1CDAEA7",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.110+05:30",
+    "local_time": "2026-10-19 19:11:49.110",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-B1CDAEA7",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.112+05:30",
+    "local_time": "2026-10-19 19:11:49.112",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-B1CDAEA7",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.112+05:30",
+    "local_time": "2026-10-19 19:11:49.112",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-21D34BBD",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.114+05:30",
+    "local_time": "2026-10-19 19:11:49.114",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-21D34BBD",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.115+05:30",
+    "local_time": "2026-10-19 19:11:49.115",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-21D34BBD",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.116+05:30",
+    "local_time": "2026-10-19 19:11:49.116",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-21D34BBD",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.116+05:30",
+    "local_time": "2026-10-19 19:11:49.116",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-23F52044",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.117+05:30",
+    "local_time": "2026-10-19 19:11:49.117",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-23F52044",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.118+05:30",
+    "local_time": "2026-10-19 19:11:49.118",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-23F52044",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.119+05:30",
+    "local_time": "2026-10-19 19:11:49.119",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-23F52044",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.119+05:30",
+    "local_time": "2026-10-19 19:11:49.119",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-FBD1EB32",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.120+05:30",
+    "local_time": "2026-10-19 19:11:49.120",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-FBD1EB32",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.121+05:30",
+    "local_time": "2026-10-19 19:11:49.121",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-FBD1EB32",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.121+05:30",
+    "local_time": "2026-10-19 19:11:49.121",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-FBD1EB32",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.122+05:30",
+    "local_time": "2026-10-19 19:11:49.122",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-5D98F63E",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.123+05:30",
+    "local_time": "2026-10-19 19:11:49.123",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-5D98F63E",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.123+05:30",
+    "local_time": "2026-10-19 19:11:49.123",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-5D98F63E",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.124+05:30",
+    "local_time": "2026-10-19 19:11:49.124",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-5D98F63E",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.125+05:30",
+    "local_time": "2026-10-19 19:11:49.125",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-82DA8452",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.126+05:30",
+    "local_time": "2026-10-19 19:11:49.126",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-82DA8452",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.127+05:30",
+    "local_time": "2026-10-19 19:11:49.127",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-82DA8452",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.128+05:30",
+    "local_time": "2026-10-19 19:11:49.128",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-82DA8452",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.130+05:30",
+    "local_time": "2026-10-19 19:11:49.130",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-24459272",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.130+05:30",
+    "local_time": "2026-10-19 19:11:49.130",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-24459272",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.132+05:30",
+    "local_time": "2026-10-19 19:11:49.132",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-24459272",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.133+05:30",
+    "local_time": "2026-10-19 19:11:49.133",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-24459272",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.134+05:30",
+    "local_time": "2026-10-19 19:11:49.134",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-6CBB021E",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.134+05:30",
+    "local_time": "2026-10-19 19:11:49.134",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-6CBB021E",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.135+05:30",
+    "local_time": "2026-10-19 19:11:49.135",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-6CBB021E",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.135+05:30",
+    "local_time": "2026-10-19 19:11:49.135",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-6CBB021E",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.136+05:30",
+    "local_time": "2026-10-19 19:11:49.136",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-DD49F687",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.137+05:30",
+    "local_time": "2026-10-19 19:11:49.137",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-DD49F687",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.137+05:30",
+    "local_time": "2026-10-19 19:11:49.137",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-DD49F687",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.138+05:30",
+    "local_time": "2026-10-19 19:11:49.138",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-DD49F687",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.138+05:30",
+    "local_time": "2026-10-19 19:11:49.138",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-B6E67C2A",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.139+05:30",
+    "local_time": "2026-10-19 19:11:49.139",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-B6E67C2A",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.140+05:30",
+    "local_time": "2026-10-19 19:11:49.140",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-B6E67C2A",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.140+05:30",
+    "local_time": "2026-10-19 19:11:49.140",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-B6E67C2A",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.141+05:30",
+    "local_time": "2026-10-19 19:11:49.141",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-A952E05C",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.141+05:30",
+    "local_time": "2026-10-19 19:11:49.141",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-A952E05C",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.142+05:30",
+    "local_time": "2026-10-19 19:11:49.142",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-A952E05C",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.142+05:30",
+    "local_time": "2026-10-19 19:11:49.142",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-A952E05C",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.143+05:30",
+    "local_time": "2026-10-19 19:11:49.143",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-F45E8F13",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.144+05:30",
+    "local_time": "2026-10-19 19:11:49.144",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-F45E8F13",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.145+05:30",
+    "local_time": "2026-10-19 19:11:49.145",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-F45E8F13",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.146+05:30",
+    "local_time": "2026-10-19 19:11:49.146",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-F45E8F13",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.147+05:30",
+    "local_time": "2026-10-19 19:11:49.147",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-B0EA497A",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.148+05:30",
+    "local_time": "2026-10-19 19:11:49.148",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-B0EA497A",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.149+05:30",
+    "local_time": "2026-10-19 19:11:49.149",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-B0EA497A",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.150+05:30",
+    "local_time": "2026-10-19 19:11:49.150",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-B0EA497A",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.151+05:30",
+    "local_time": "2026-10-19 19:11:49.151",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-2D826477",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.151+05:30",
+    "local_time": "2026-10-19 19:11:49.151",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-2D826477",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.152+05:30",
+    "local_time": "2026-10-19 19:11:49.152",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-2D826477",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.153+05:30",
+    "local_time": "2026-10-19 19:11:49.153",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-2D826477",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.153+05:30",
+    "local_time": "2026-10-19 19:11:49.153",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-593F9874",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.154+05:30",
+    "local_time": "2026-10-19 19:11:49.154",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-593F9874",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.155+05:30",
+    "local_time": "2026-10-19 19:11:49.155",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-593F9874",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.156+05:30",
+    "local_time": "2026-10-19 19:11:49.156",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-593F9874",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.157+05:30",
+    "local_time": "2026-10-19 19:11:49.157",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-1E6F0651",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.158+05:30",
+    "local_time": "2026-10-19 19:11:49.158",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-1E6F0651",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.159+05:30",
+    "local_time": "2026-10-19 19:11:49.159",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-1E6F0651",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.161+05:30",
+    "local_time": "2026-10-19 19:11:49.161",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-1E6F0651",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.163+05:30",
+    "local_time": "2026-10-19 19:11:49.163",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-07963365",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.164+05:30",
+    "local_time": "2026-10-19 19:11:49.164",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-07963365",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.165+05:30",
+    "local_time": "2026-10-19 19:11:49.165",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-07963365",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.167+05:30",
+    "local_time": "2026-10-19 19:11:49.167",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-07963365",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.168+05:30",
+    "local_time": "2026-10-19 19:11:49.168",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-5A2D890F",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.169+05:30",
+    "local_time": "2026-10-19 19:11:49.169",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-5A2D890F",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.170+05:30",
+    "local_time": "2026-10-19 19:11:49.170",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-5A2D890F",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.171+05:30",
+    "local_time": "2026-10-19 19:11:49.171",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-5A2D890F",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.172+05:30",
+    "local_time": "2026-10-19 19:11:49.172",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-38449BEB",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.174+05:30",
+    "local_time": "2026-10-19 19:11:49.174",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-38449BEB",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.174+05:30",
+    "local_time": "2026-10-19 19:11:49.174",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-38449BEB",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.175+05:30",
+    "local_time": "2026-10-19 19:11:49.175",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-38449BEB",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.177+05:30",
+    "local_time": "2026-10-19 19:11:49.177",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-FD454150",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.178+05:30",
+    "local_time": "2026-10-19 19:11:49.178",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-FD454150",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.180+05:30",
+    "local_time": "2026-10-19 19:11:49.180",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-FD454150",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.182+05:30",
+    "local_time": "2026-10-19 19:11:49.182",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-FD454150",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.182+05:30",
+    "local_time": "2026-10-19 19:11:49.182",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-240EF6F2",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.184+05:30",
+    "local_time": "2026-10-19 19:11:49.184",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-240EF6F2",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.185+05:30",
+    "local_time": "2026-10-19 19:11:49.185",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-240EF6F2",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.186+05:30",
+    "local_time": "2026-10-19 19:11:49.186",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-240EF6F2",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.187+05:30",
+    "local_time": "2026-10-19 19:11:49.187",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-DCE500B1",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.189+05:30",
+    "local_time": "2026-10-19 19:11:49.189",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-DCE500B1",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.190+05:30",
+    "local_time": "2026-10-19 19:11:49.190",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-DCE500B1",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.191+05:30",
+    "local_time": "2026-10-19 19:11:49.191",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-DCE500B1",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.192+05:30",
+    "local_time": "2026-10-19 19:11:49.192",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-EA9524D2",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.192+05:30",
+    "local_time": "2026-10-19 19:11:49.192",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-EA9524D2",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.193+05:30",
+    "local_time": "2026-10-19 19:11:49.193",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-EA9524D2",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.193+05:30",
+    "local_time": "2026-10-19 19:11:49.193",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-EA9524D2",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.194+05:30",
+    "local_time": "2026-10-19 19:11:49.194",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-E8BA7FC1",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.196+05:30",
+    "local_time": "2026-10-19 19:11:49.196",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-E8BA7FC1",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.197+05:30",
+    "local_time": "2026-10-19 19:11:49.197",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-E8BA7FC1",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.198+05:30",
+    "local_time": "2026-10-19 19:11:49.198",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-E8BA7FC1",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.199+05:30",
+    "local_time": "2026-10-19 19:11:49.199",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-39ED3BF3",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.200+05:30",
+    "local_time": "2026-10-19 19:11:49.200",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-39ED3BF3",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.201+05:30",
+    "local_time": "2026-10-19 19:11:49.201",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-39ED3BF3",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.202+05:30",
+    "local_time": "2026-10-19 19:11:49.202",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-39ED3BF3",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.203+05:30",
+    "local_time": "2026-10-19 19:11:49.203",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-706ACC2A",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.204+05:30",
+    "local_time": "2026-10-19 19:11:49.204",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-706ACC2A",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.204+05:30",
+    "local_time": "2026-10-19 19:11:49.204",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-706ACC2A",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.205+05:30",
+    "local_time": "2026-10-19 19:11:49.205",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-706ACC2A",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.205+05:30",
+    "local_time": "2026-10-19 19:11:49.205",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-72B27250",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.207+05:30",
+    "local_time": "2026-10-19 19:11:49.207",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-72B27250",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.207+05:30",
+    "local_time": "2026-10-19 19:11:49.207",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-72B27250",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.209+05:30",
+    "local_time": "2026-10-19 19:11:49.209",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-72B27250",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.210+05:30",
+    "local_time": "2026-10-19 19:11:49.210",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-DBF4A740",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.211+05:30",
+    "local_time": "2026-10-19 19:11:49.211",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-DBF4A740",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.212+05:30",
+    "local_time": "2026-10-19 19:11:49.212",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-DBF4A740",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.213+05:30",
+    "local_time": "2026-10-19 19:11:49.213",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-DBF4A740",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.215+05:30",
+    "local_time": "2026-10-19 19:11:49.215",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-9999DB81",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.216+05:30",
+    "local_time": "2026-10-19 19:11:49.216",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-9999DB81",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.216+05:30",
+    "local_time": "2026-10-19 19:11:49.216",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-9999DB81",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.217+05:30",
+    "local_time": "2026-10-19 19:11:49.217",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-9999DB81",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.218+05:30",
+    "local_time": "2026-10-19 19:11:49.218",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-121C2B08",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.219+05:30",
+    "local_time": "2026-10-19 19:11:49.219",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-121C2B08",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.219+05:30",
+    "local_time": "2026-10-19 19:11:49.219",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-121C2B08",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.220+05:30",
+    "local_time": "2026-10-19 19:11:49.220",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-121C2B08",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.221+05:30",
+    "local_time": "2026-10-19 19:11:49.221",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-E638B901",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.222+05:30",
+    "local_time": "2026-10-19 19:11:49.222",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-E638B901",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.222+05:30",
+    "local_time": "2026-10-19 19:11:49.222",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-E638B901",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.223+05:30",
+    "local_time": "2026-10-19 19:11:49.223",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-E638B901",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.224+05:30",
+    "local_time": "2026-10-19 19:11:49.224",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-494A3669",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.224+05:30",
+    "local_time": "2026-10-19 19:11:49.224",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-494A3669",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.225+05:30",
+    "local_time": "2026-10-19 19:11:49.225",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-494A3669",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.226+05:30",
+    "local_time": "2026-10-19 19:11:49.226",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-494A3669",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.226+05:30",
+    "local_time": "2026-10-19 19:11:49.226",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-14C5142B",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.227+05:30",
+    "local_time": "2026-10-19 19:11:49.227",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "GRANTED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-14C5142B",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.230+05:30",
+    "local_time": "2026-10-19 19:11:49.230",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:EXP-AGT-14C5142B",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.231+05:30",
+    "local_time": "2026-10-19 19:11:49.231",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "USED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:EXP-AGT-14C5142B",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.233+05:30",
+    "local_time": "2026-10-19 19:11:49.233",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "RETAINED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/workspace/input/research.txt",
+    "actor": "agent:default",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Task completed within bounded envelope; capability safely retained",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.234+05:30",
+    "local_time": "2026-10-19 19:11:49.234",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "RETAINED",
+    "capability_name": "WRITE_FILE",
+    "target_resource": "/workspace/output/summary.txt",
+    "actor": "agent:default",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Task completed within bounded envelope; capability safely retained",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-19T19:11:49.235+05:30",
+    "local_time": "2026-10-19 19:11:49.235",
+    "run_id": "RUN-20261019_191148",
+    "event_type": "AGENT_STOP",
+    "capability_name": "AGENT_PROCESS",
+    "target_resource": "agent_process_tree",
+    "actor": "agent:default",
+    "trigger_rule": "DEFAULT_POLICY",
+    "reason": "Execution halted: normal_exit",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "ACTIVE",
+    "state_after": "HALTED",
+    "extra": {}
+  }
+]</div>
+  </details>
+
+</div>
+</body>
+</html>

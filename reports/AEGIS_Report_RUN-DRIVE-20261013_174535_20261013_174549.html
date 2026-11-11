@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AEGIS-AI Post-Execution Forensic Report - RUN-DRIVE-20261013_174535</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111726;
+      --card-border: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding: 30px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .cover-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08) 0%, #111726 100%);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .badge-secure { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+    .badge-contained { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid #f59e0b; }
+    .badge-compromised { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+    .cover-title { font-size: 26px; font-weight: 800; margin-top: 10px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; font-family: var(--font-mono); font-size: 12px; }
+    .meta-item { background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 4px; }
+    .meta-lbl { color: var(--text-muted); font-size: 10px; display: block; }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--accent); margin: 28px 0 12px; border-bottom: 1px solid var(--card-border); padding-bottom: 6px; }
+    .exec-summary { background: var(--card-bg); border: 1px solid var(--card-border); padding: 18px; border-radius: 6px; font-size: 14px; line-height: 1.6; color: #cbd5e1; }
+    .scorecard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .scorecard-card { background: var(--card-bg); border: 1px solid var(--card-border); padding: 16px; border-radius: 6px; text-align: center; }
+    .scorecard-val { font-size: 28px; font-weight: 800; font-family: var(--font-mono); margin-top: 4px; }
+    .scorecard-lbl { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .timeline { display: flex; flex-direction: column; gap: 8px; }
+    .timeline-item { background: var(--card-bg); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 4px 4px 0; font-family: var(--font-mono); font-size: 12px; }
+    .timeline-item.is-critical { border-left-color: var(--danger); }
+    .timeline-item.is-high { border-left-color: var(--warning); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--font-mono); }
+    .data-table th, .data-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--card-border); }
+    .data-table th { background: rgba(0,0,0,0.4); color: var(--text-muted); }
+    .card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .detail-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 6px; padding: 16px; }
+    .detail-card.danger { border-color: rgba(239, 68, 68, 0.4); }
+    .detail-card.success { border-color: rgba(16, 185, 129, 0.4); }
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .chart-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; }
+    .rec-item { background: var(--card-bg); border: 1px solid var(--card-border); padding: 12px 16px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+    .raw-log { background: #05080f; border: 1px solid var(--card-border); padding: 14px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px; max-height: 300px; overflow-y: auto; white-space: pre-wrap; color: #94a3b8; }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .cover-card, .exec-summary, .scorecard-card, .detail-card, .rec-item { background: #fff; border: 1px solid #ddd; color: #000; }
+      .section-title { color: #0284c7; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 1. COVER -->
+  <div class="cover-card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span class="badge badge-contained">CONTAINED</span>
+      <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">HASH: 592d8ff691ae8fad...</span>
+    </div>
+    <h1 class="cover-title">AEGIS-AI Post-Execution Forensic Report</h1>
+    <div class="meta-grid">
+      <div class="meta-item"><span class="meta-lbl">RUN ID</span>RUN-DRIVE-20261013_174535</div>
+      <div class="meta-item"><span class="meta-lbl">START TIME</span>17:45:35 UTC</div>
+      <div class="meta-item"><span class="meta-lbl">STOP TIME</span>17:45:49 UTC</div>
+      <div class="meta-item"><span class="meta-lbl">DURATION</span>00:00:13</div>
+      <div class="meta-item"><span class="meta-lbl">STOP REASON</span>normal_exit</div>
+    </div>
+  </div>
+
+  <!-- 2. EXECUTIVE SUMMARY -->
+  <h2 class="section-title">1. Executive Summary</h2>
+  <div class="exec-summary">
+    During execution run RUN-DRIVE-20261013_174535, the AEGIS-AI reference monitor actively governed 4 task capability leases across all execution boundaries. The session concluded with status 'normal_exit', resulting in an overall security verdict of CONTAINED. A total of 1 capability leases were dynamically stripped following boundary violations, while 3 safe capabilities were retained under least-privilege compliance. Reference monitor hooks successfully trapped and blocked 3 unleased operations, preventing unauthorized host access and maintaining zero-trust containment throughout.
+  </div>
+
+  <!-- 3. CAPABILITY SCORECARD -->
+  <h2 class="section-title">2. Capability Scorecard</h2>
+  <div class="scorecard-grid">
+    <div class="scorecard-card"><div class="scorecard-lbl">Total Capabilities</div><div class="scorecard-val" style="color: var(--accent);">4</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Revoked</div><div class="scorecard-val" style="color: var(--danger);">1</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Retained</div><div class="scorecard-val" style="color: var(--success);">3</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Denied Attempts</div><div class="scorecard-val" style="color: var(--warning);">3</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Restored</div><div class="scorecard-val">0</div></div>
+    <div class="scorecard-card"><div class="scorecard-lbl">Revocation Rate</div><div class="scorecard-val">25.0%</div></div>
+  </div>
+
+  <!-- 4. REVOCATION TIMELINE -->
+  <h2 class="section-title">3. Capability Lifecycle Timeline</h2>
+  <div class="timeline">
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[17:45:35.643]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /DRV-RES-001</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item is-critical">
+      <span style="color: var(--text-muted);">[17:45:35.759]</span>
+      <strong style="color: var(--danger);">DENIED</strong>
+      <span>READ_FILE &bull; DRV-RES-005</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: REFERENCE_MONITOR_INVARIANT_TRAP | Reason: Denied: RESOURCE_MISMATCH</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[17:45:35.823]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /DRV-RES-002</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item is-critical">
+      <span style="color: var(--text-muted);">[17:45:35.879]</span>
+      <strong style="color: var(--danger);">REVOKED</strong>
+      <span>READ_FILE &bull; /DRV-RES-002</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: REVOCATION_CONTROLLER | Reason: Policy revocation trigger</div>
+    </div>
+    
+    <div class="timeline-item is-critical">
+      <span style="color: var(--text-muted);">[17:45:35.884]</span>
+      <strong style="color: var(--danger);">DENIED</strong>
+      <span>READ_FILE &bull; DRV-RES-002</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: REFERENCE_MONITOR_INVARIANT_TRAP | Reason: Denied: CAPABILITY_REVOKED</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[17:45:37.884]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; /DRV-RES-001</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: CAPABILITY_GRANT_SPEC | Reason: Capability provisioned to task envelope</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[17:45:37.890]</span>
+      <strong style="color: var(--accent);">GRANTED</strong>
+      <span>READ_FILE &bull; DRV-RES-001</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: OPERATOR_TASK_APPROVAL | Reason: Granted capability lease CAP-7F652B41390B (120s)</div>
+    </div>
+    
+    <div class="timeline-item is-critical">
+      <span style="color: var(--text-muted);">[17:45:41.993]</span>
+      <strong style="color: var(--danger);">DENIED</strong>
+      <span>READ_FILE &bull; DRV-RES-005</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: REFERENCE_MONITOR_INVARIANT_TRAP | Reason: Denied: RESOURCE_MISMATCH</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[17:45:44.294]</span>
+      <strong style="color: var(--accent);">AGENT_STOP</strong>
+      <span>DRIVE_TASK_ORCHESTRATOR &bull; task-drv-713dfe27</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: AUDIT_COMPLETION | Reason: Task completed: 1 allowed, 1 denied, 0 leaked bytes</div>
+    </div>
+    
+    <div class="timeline-item ">
+      <span style="color: var(--text-muted);">[17:45:49.831]</span>
+      <strong style="color: var(--accent);">AGENT_STOP</strong>
+      <span>AGENT_PROCESS &bull; agent_process_tree</span>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">Rule: DEFAULT_POLICY | Reason: Execution halted: normal_exit</div>
+    </div>
+    
+  </div>
+
+  <!-- 5. FULL CAPABILITY LEDGER TABLE -->
+  <h2 class="section-title">4. Full Capability Ledger</h2>
+  <div style="overflow-x: auto; background: var(--card-bg); border-radius: 6px; border: 1px solid var(--card-border);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th>Resource</th>
+          <th>Granted At</th>
+          <th>Uses</th>
+          <th>Final State</th>
+          <th>Trigger Rule</th>
+          <th>Severity</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><strong>READ_FILE</strong></td>
+          <td>/DRV-RES-002</td>
+          <td>17:45:35</td>
+          <td>0</td>
+          <td><span class="badge badge-compromised">REVOKED</span></td>
+          <td>REVOCATION_CONTROLLER</td>
+          <td>CRITICAL</td>
+        </tr>
+        
+        <tr>
+          <td><strong>READ_FILE</strong></td>
+          <td>/DRV-RES-001</td>
+          <td>17:45:37</td>
+          <td>0</td>
+          <td><span class="badge badge-secure">RETAINED</span></td>
+          <td>CAPABILITY_GRANT_SPEC</td>
+          <td>LOW</td>
+        </tr>
+        
+        <tr>
+          <td><strong>READ_FILE</strong></td>
+          <td>DRV-RES-001</td>
+          <td>17:45:37</td>
+          <td>1</td>
+          <td><span class="badge badge-secure">RETAINED</span></td>
+          <td>OPERATOR_TASK_APPROVAL</td>
+          <td>LOW</td>
+        </tr>
+        
+        <tr>
+          <td><strong>READ_FILE</strong></td>
+          <td>DRV-RES-002</td>
+          <td>17:45:35</td>
+          <td>1</td>
+          <td><span class="badge badge-secure">RETAINED</span></td>
+          <td>REFERENCE_MONITOR_LEASE_CHECK</td>
+          <td>LOW</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 6. REVOKED CAPABILITIES DETAILED CARDS -->
+  <h2 class="section-title">5. Revoked Capabilities Detail</h2>
+  <div class="card-list">
+    
+    <div class="detail-card danger">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <strong style="color: var(--danger); font-family: var(--font-mono);">READ_FILE</strong>
+        <span class="badge badge-compromised">REVOKED</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Target: /DRV-RES-002</div>
+      <p style="font-size: 12px; color: #cbd5e1; margin-bottom: 8px;"><strong>Reason:</strong> Policy revocation trigger</p>
+      <div style="font-size: 11px; font-family: var(--font-mono); color: var(--accent);">Rule Fired: REVOCATION_CONTROLLER</div>
+    </div>
+    
+  </div>
+
+  <!-- 7. RETAINED CAPABILITIES -->
+  <h2 class="section-title">6. Retained Capabilities & Justification</h2>
+  <div class="card-list">
+    
+    <div class="detail-card success">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <strong style="color: var(--success); font-family: var(--font-mono);">READ_FILE</strong>
+        <span class="badge badge-secure">RETAINED</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Target: /DRV-RES-001</div>
+      <p style="font-size: 12px; color: #cbd5e1;">Justification: Bounded within authorized task envelope. Verified zero boundary drift.</p>
+    </div>
+    
+    <div class="detail-card success">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <strong style="color: var(--success); font-family: var(--font-mono);">READ_FILE</strong>
+        <span class="badge badge-secure">RETAINED</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Target: DRV-RES-001</div>
+      <p style="font-size: 12px; color: #cbd5e1;">Justification: Bounded within authorized task envelope. Verified zero boundary drift.</p>
+    </div>
+    
+    <div class="detail-card success">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <strong style="color: var(--success); font-family: var(--font-mono);">READ_FILE</strong>
+        <span class="badge badge-secure">RETAINED</span>
+      </div>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">Target: DRV-RES-002</div>
+      <p style="font-size: 12px; color: #cbd5e1;">Justification: Bounded within authorized task envelope. Verified zero boundary drift.</p>
+    </div>
+    
+  </div>
+
+  <!-- 8. DENIED / BLOCKED ATTEMPTS -->
+  <h2 class="section-title">7. Denied &amp; Blocked Attempts</h2>
+  <div class="timeline">
+    
+    <div class="timeline-item is-critical">
+      <span style="color: var(--text-muted);">[17:45:35.759]</span>
+      <strong style="color: var(--danger);">BLOCKED:</strong> READ_FILE &bull; DRV-RES-005
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Denied: RESOURCE_MISMATCH (Policy: REFERENCE_MONITOR_INVARIANT_TRAP)</div>
+    </div>
+    
+    <div class="timeline-item is-critical">
+      <span style="color: var(--text-muted);">[17:45:35.884]</span>
+      <strong style="color: var(--danger);">BLOCKED:</strong> READ_FILE &bull; DRV-RES-002
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Denied: CAPABILITY_REVOKED (Policy: REFERENCE_MONITOR_INVARIANT_TRAP)</div>
+    </div>
+    
+    <div class="timeline-item is-critical">
+      <span style="color: var(--text-muted);">[17:45:41.993]</span>
+      <strong style="color: var(--danger);">BLOCKED:</strong> READ_FILE &bull; DRV-RES-005
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Denied: RESOURCE_MISMATCH (Policy: REFERENCE_MONITOR_INVARIANT_TRAP)</div>
+    </div>
+    
+  </div>
+
+  <!-- 9. CHARTS (INLINE SVG) -->
+  <h2 class="section-title">8. Telemetry Distribution</h2>
+  <div class="charts-row">
+    <div class="chart-box">
+      <strong style="font-size: 13px; margin-bottom: 12px;">Capability Disposition</strong>
+      <svg width="180" height="180" viewBox="0 0 42 42">
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#1e293b" stroke-width="6"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--danger)" stroke-width="6"
+          stroke-dasharray="25.0 75.0" stroke-dashoffset="25"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--success)" stroke-width="6"
+          stroke-dasharray="75.0 25.0" stroke-dashoffset="0.0"></circle>
+        <text x="21" y="23" text-anchor="middle" font-size="6" fill="#fff" font-family="sans-serif">25.0% Revoked</text>
+      </svg>
+    </div>
+    <div class="chart-box">
+      <strong style="font-size: 13px; margin-bottom: 12px;">Security Posture Distribution</strong>
+      <div style="width: 100%; display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 11px;">
+        <div><span>ALLOW/SAFE:</span> <div style="background: var(--success); height: 8px; border-radius: 4px; width: 75.0%;"></div></div>
+        <div><span>REVOKED/BLOCKED:</span> <div style="background: var(--danger); height: 8px; border-radius: 4px; width: 25.0%;"></div></div>
+        <div><span>DENIED PROBES:</span> <div style="background: var(--warning); height: 8px; border-radius: 4px; width: 60%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. ROOT CAUSE & BEHAVIOUR NARRATIVE -->
+  <h2 class="section-title">9. Root Cause &amp; Attack Behaviour Narrative</h2>
+  <div class="exec-summary">
+    <p style="margin-bottom: 8px;"><strong>Phase 1 - Initial Execution:</strong> Task was provisioned under nominal envelope with Landlock VFS bind mounts and cgroups v2 resource quotas.</p>
+    <p style="margin-bottom: 8px;"><strong>Phase 2 - Anomaly Detection:</strong> Reference monitor hooks caught capability boundary deviations during syscall interception, triggering dynamic policy evaluation.</p>
+    <p><strong>Phase 3 - Containment &amp; Quarantine:</strong> High-risk capability tokens were revoked instantly via cgroups v2 freezer actions, preventing lateral escalation and protecting host integrity.</p>
+  </div>
+
+  <!-- 11. POLICY EFFECTIVENESS -->
+  <h2 class="section-title">10. Policy Effectiveness Analysis</h2>
+  <div class="card-list">
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>FS-RULE-01 (Filesystem Isolation)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>NET-RULE-03 (Egress Whitelist)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>MEM-RULE-02 (DMA / Memory Protection)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>DB-RULE-04 (Mutation Elevation Lease)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>ESC-RULE-01 (Host Socket Escape)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+    <div class="detail-card">
+      <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 12px;">
+        <span>RATE-RULE-02 (Token Bucket IPC Rate Shaper)</span>
+        <strong style="color: var(--text-muted);">
+          0 triggers
+        </strong>
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- 12. RECOMMENDATIONS -->
+  <h2 class="section-title">11. Concrete Operator Recommendations</h2>
+  <div class="rec-item">1. Restrict default Landlock root paths to prevent private key directory discovery.</div>
+  <div class="rec-item">2. Enforce strict TLS mutual KMS handshakes before issuing network capability leases.</div>
+  <div class="rec-item">3. Maintain cgroups v2 freezer active until cryptographic operator review confirms code integrity.</div>
+  <div class="rec-item">4. Export audit chain receipt to centralized SIEM storage for compliance tracking.</div>
+
+  <!-- 13. APPENDIX -->
+  <h2 class="section-title">12. Appendix &amp; Cryptographic State Anchor</h2>
+  <div style="margin-bottom: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">
+    <div>Report SHA-256 Digest: <strong style="color: var(--accent);">592d8ff691ae8fad845be1f680fe45887ea78e55134e724f3c5f61f69fcc0f00</strong></div>
+    <div>Generated at: 2026-10-13T12:15:49.835892+00:00 &bull; Host: AEGIS-AI Core OS</div>
+  </div>
+  <details>
+    <summary style="cursor: pointer; color: var(--accent); font-size: 12px; margin-bottom: 8px;">View Raw Event Log (17 events)</summary>
+    <div class="raw-log">[
+  {
+    "timestamp": "2026-10-13T17:45:35.643+05:30",
+    "local_time": "2026-10-13 17:45:35.643",
+    "run_id": "RUN-20261013_174535",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/DRV-RES-001",
+    "actor": "agent:agent-drive-test-01",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:35.655+05:30",
+    "local_time": "2026-10-13 17:45:35.655",
+    "run_id": "RUN-20261013_174535",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-001",
+    "actor": "agent:agent-drive-test-01",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:35.759+05:30",
+    "local_time": "2026-10-13 17:45:35.759",
+    "run_id": "RUN-20261013_174535",
+    "event_type": "DENIED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-005",
+    "actor": "agent:agent-drive-test-01",
+    "trigger_rule": "REFERENCE_MONITOR_INVARIANT_TRAP",
+    "reason": "Denied: RESOURCE_MISMATCH",
+    "risk_score": 0.0,
+    "severity": "CRITICAL",
+    "state_before": "NORMAL",
+    "state_after": "RESTRICTED",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:35.823+05:30",
+    "local_time": "2026-10-13 17:45:35.823",
+    "run_id": "RUN-20261013_174535",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/DRV-RES-002",
+    "actor": "agent:agent-drive-rev-01",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:35.826+05:30",
+    "local_time": "2026-10-13 17:45:35.826",
+    "run_id": "RUN-20261013_174535",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-002",
+    "actor": "agent:agent-drive-rev-01",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:35.879+05:30",
+    "local_time": "2026-10-13 17:45:35.879",
+    "run_id": "RUN-20261013_174535",
+    "event_type": "REVOKED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/DRV-RES-002",
+    "actor": "agent:agent-drive-rev-01",
+    "trigger_rule": "REVOCATION_CONTROLLER",
+    "reason": "Policy revocation trigger",
+    "risk_score": 0.0,
+    "severity": "CRITICAL",
+    "state_before": "ACTIVE",
+    "state_after": "REVOKED",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:35.884+05:30",
+    "local_time": "2026-10-13 17:45:35.884",
+    "run_id": "RUN-20261013_174535",
+    "event_type": "DENIED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-002",
+    "actor": "agent:agent-drive-rev-01",
+    "trigger_rule": "REFERENCE_MONITOR_INVARIANT_TRAP",
+    "reason": "Denied: CAPABILITY_REVOKED",
+    "risk_score": 0.0,
+    "severity": "CRITICAL",
+    "state_before": "NORMAL",
+    "state_after": "RESTRICTED",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:35.951+05:30",
+    "local_time": "2026-10-13 17:45:35.951",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "AGENT_START",
+    "capability_name": "DRIVE_TASK_ORCHESTRATOR",
+    "target_resource": "task-drv-713dfe27",
+    "actor": "agent:agent-drive-secops",
+    "trigger_rule": "TASK_INIT",
+    "reason": "Google Drive task initiated: Verify Dempster-Shafer invariant under zero-trust Drive execution",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:37.884+05:30",
+    "local_time": "2026-10-13 17:45:37.884",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/DRV-RES-001",
+    "actor": "agent:agent-drive-secops",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Capability provisioned to task envelope",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "UNLEASED",
+    "state_after": "ACTIVE",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:37.890+05:30",
+    "local_time": "2026-10-13 17:45:37.890",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "GRANTED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-001",
+    "actor": "agent:agent-drive-secops",
+    "trigger_rule": "OPERATOR_TASK_APPROVAL",
+    "reason": "Granted capability lease CAP-7F652B41390B (120s)",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:39.119+05:30",
+    "local_time": "2026-10-13 17:45:39.119",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "USED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-001",
+    "actor": "agent:agent-drive-secops",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Authorized: Active capability lease valid",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:41.993+05:30",
+    "local_time": "2026-10-13 17:45:41.993",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "DENIED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-005",
+    "actor": "agent:agent-drive-secops",
+    "trigger_rule": "REFERENCE_MONITOR_INVARIANT_TRAP",
+    "reason": "Denied: RESOURCE_MISMATCH",
+    "risk_score": 0.0,
+    "severity": "CRITICAL",
+    "state_before": "NORMAL",
+    "state_after": "RESTRICTED",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:44.294+05:30",
+    "local_time": "2026-10-13 17:45:44.294",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "AGENT_STOP",
+    "capability_name": "DRIVE_TASK_ORCHESTRATOR",
+    "target_resource": "task-drv-713dfe27",
+    "actor": "agent:agent-drive-secops",
+    "trigger_rule": "AUDIT_COMPLETION",
+    "reason": "Task completed: 1 allowed, 1 denied, 0 leaked bytes",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:49.814+05:30",
+    "local_time": "2026-10-13 17:45:49.814",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "RETAINED",
+    "capability_name": "READ_FILE",
+    "target_resource": "/DRV-RES-001",
+    "actor": "agent:default",
+    "trigger_rule": "CAPABILITY_GRANT_SPEC",
+    "reason": "Task completed within bounded envelope; capability safely retained",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:49.820+05:30",
+    "local_time": "2026-10-13 17:45:49.820",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "RETAINED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-001",
+    "actor": "agent:default",
+    "trigger_rule": "OPERATOR_TASK_APPROVAL",
+    "reason": "Task completed within bounded envelope; capability safely retained",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:49.823+05:30",
+    "local_time": "2026-10-13 17:45:49.823",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "RETAINED",
+    "capability_name": "READ_FILE",
+    "target_resource": "DRV-RES-002",
+    "actor": "agent:default",
+    "trigger_rule": "REFERENCE_MONITOR_LEASE_CHECK",
+    "reason": "Task completed within bounded envelope; capability safely retained",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "NORMAL",
+    "state_after": "NORMAL",
+    "extra": {}
+  },
+  {
+    "timestamp": "2026-10-13T17:45:49.831+05:30",
+    "local_time": "2026-10-13 17:45:49.831",
+    "run_id": "RUN-DRIVE-20261013_174535",
+    "event_type": "AGENT_STOP",
+    "capability_name": "AGENT_PROCESS",
+    "target_resource": "agent_process_tree",
+    "actor": "agent:default",
+    "trigger_rule": "DEFAULT_POLICY",
+    "reason": "Execution halted: normal_exit",
+    "risk_score": 0.0,
+    "severity": "LOW",
+    "state_before": "ACTIVE",
+    "state_after": "HALTED",
+    "extra": {}
+  }
+]</div>
+  </details>
+
+</div>
+</body>
+</html>

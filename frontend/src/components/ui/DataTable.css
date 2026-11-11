@@ -1,0 +1,96 @@
+.aegis-datatable-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.aegis-datatable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  line-height: var(--lh-snug);
+  text-align: left;
+}
+
+.aegis-datatable thead {
+  position: sticky;
+  top: 0;
+  background-color: var(--surface);
+  z-index: 2;
+}
+
+.aegis-datatable th {
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border-default);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.aegis-datatable th.is-sortable {
+  cursor: pointer;
+}
+
+.aegis-datatable th.is-sortable:hover {
+  color: var(--text-secondary);
+}
+
+.th-content {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sort-arrow {
+  font-size: 8px;
+  color: var(--cyan-brand);
+}
+
+.aegis-datatable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.aegis-datatable-wrapper.is-dense td {
+  padding: 6px 12px;
+}
+
+.datatable-row {
+  transition: background-color var(--transition-fast);
+}
+
+.datatable-row.is-clickable {
+  cursor: pointer;
+}
+
+.datatable-row.is-clickable:hover {
+  background-color: var(--surface-hover);
+}
+
+.datatable-row.is-selected {
+  background-color: rgba(34, 211, 238, 0.08);
+  outline: 1px solid var(--cyan-brand-border);
+}
+
+.datatable-row:focus-visible {
+  outline: none;
+  background-color: var(--surface-hover);
+  box-shadow: inset 0 0 0 1px var(--cyan-brand);
+}
+
+.datatable-empty-cell {
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.datatable-empty-msg {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}

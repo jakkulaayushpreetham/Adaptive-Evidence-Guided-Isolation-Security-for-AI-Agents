@@ -1,0 +1,164 @@
+/* =========================================================================
+   AEGIS-AI BASE STYLES & GLASSWORK
+   Operations Room aesthetic with soft radial glow, glassy panels,
+   and readability-first typography hierarchy.
+   ========================================================================= */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--lh-base);
+  color: var(--text-secondary);
+  background-color: var(--bg-app);
+  background-image: 
+    radial-gradient(circle at 50% 120px, rgba(61, 214, 245, 0.05) 0%, transparent 65%),
+    linear-gradient(rgba(148, 180, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 180, 255, 0.02) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: var(--font-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+/* Monospace Telemetry, Syscalls, Hashes, Tabular Digits */
+.mono, code, kbd, samp, pre {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1, 'zero' 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  font-size: var(--text-mono);
+}
+
+/* Glassy Panel System (5-Tier Layered Depth with 1px top highlight) */
+.panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-panel), var(--inner-highlight);
+  border-radius: var(--radius-panel);
+  padding: var(--space-5);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.panel-flush {
+  padding: 0;
+}
+
+.panel-zone {
+  background-color: var(--surface-subtle);
+  border-radius: var(--radius-zone);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Section Eyebrow Header */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-tertiary);
+}
+
+/* Card titles */
+.card-title {
+  font-size: var(--text-title);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+  line-height: var(--lh-snug);
+}
+
+.card-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  line-height: var(--lh-base);
+  margin-top: 3px;
+}
+
+/* Semantic text helper classes */
+.text-allow, .text-normal { color: var(--state-allow) !important; }
+.text-restrict, .text-restricted { color: var(--state-restrict) !important; }
+.text-deny, .text-critical { color: var(--state-deny) !important; }
+.text-unknown { color: var(--state-uncertain) !important; }
+.text-cyan { color: var(--cyan-brand) !important; }
+.text-muted { color: var(--text-tertiary) !important; }
+.text-white { color: var(--text-primary) !important; }
+
+/* Interactive Form & Button Resets */
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+}
+
+button {
+  cursor: pointer;
+  user-select: none;
+}
+
+button:disabled, input:disabled, select:disabled, textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 180, 255, 0.18);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 180, 255, 0.35);
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
