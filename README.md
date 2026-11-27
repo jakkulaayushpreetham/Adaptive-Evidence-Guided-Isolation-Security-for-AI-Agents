@@ -1,200 +1,236 @@
+<div align="center">
+
 # AEGIS-AI
 
 ### Adaptive Evidence-Guided Isolation Security for Autonomous AI Agents
 
-> **A security control plane for governing what autonomous agents may do, where they may do it, and how their authority changes as evidence accumulates.**
+**A runtime security control plane that gives AI agents only the authority their current task requires - and takes that authority away when the evidence changes.**
 
-[![Python](https://img.shields.io/badge/Backend-Python%20%2B%20FastAPI-0f172a?logo=python&logoColor=white)](#technology)
-[![React](https://img.shields.io/badge/Console-React%20%2B%20Vite-0f172a?logo=react&logoColor=61dafb)](#command-center)
-[![Security](https://img.shields.io/badge/Model-Capability--Based%20Security-0891b2)](#the-aegis-decision-loop)
-[![Trust](https://img.shields.io/badge/Trust-Dempster--Shafer%20Fusion-7c3aed)](#evidence-guided-trust)
+[![Research Prototype](https://img.shields.io/badge/status-research_prototype-0b1220?style=for-the-badge&labelColor=0b1220&color=00d4a7)](#research-position-and-boundaries)
+[![Python](https://img.shields.io/badge/Python-FastAPI-0b1220?style=for-the-badge&logo=python&logoColor=white&color=3776AB)](#technology-stack)
+[![React](https://img.shields.io/badge/React-Vite-0b1220?style=for-the-badge&logo=react&logoColor=61DAFB&color=20232A)](#technology-stack)
+[![Security](https://img.shields.io/badge/security-capability_based-0b1220?style=for-the-badge&logo=securityscorecard&logoColor=white&color=7C3AED)](#how-aegis-ai-works)
+[![Paper](https://img.shields.io/badge/read-the_research_paper-0b1220?style=for-the-badge&logo=readthedocs&logoColor=white&color=E11D48)](docs/paper/AEGIS-AI_IJIES_Paper.pdf)
 
-**AEGIS-AI turns an AI agent from an all-or-nothing actor into a continuously governed principal.** Every protected operation can be evaluated against a precise, task-scoped capability; every decision becomes evidence; and accumulated evidence can narrow or revoke authority before a risky action is dispatched.
+[Read the paper](docs/paper/AEGIS-AI_IJIES_Paper.pdf) · [See the architecture](#system-architecture) · [Reproduce the evaluation](#reproduce-the-research) · [Run locally](#quick-start) · [Understand the boundaries](#research-position-and-boundaries)
 
-It is a research-grade application security prototype and an operational command center for studying adaptive authorization, not a kernel, hypervisor, or system-wide mandatory access-control mechanism.
+</div>
 
 ---
 
-## Why AEGIS-AI
+## The security question autonomous systems cannot avoid
 
-Modern agents can plan, call tools, access repositories, query cloud files, and invoke third-party APIs. Traditional authentication answers *who holds a credential?* AEGIS-AI adds the missing question:
+An AI agent may begin a task behaving exactly as intended, read an untrusted document or repository file, and then attempt an operation that was never part of the assignment. Static permissions cannot distinguish the safe first step from the dangerous later step when both use the same identity and credential.
 
-> **Should this specific agent, for this specific task, perform this exact operation on this exact resource at this moment?**
+AEGIS-AI changes the question from:
 
-The platform expresses that question as capability records, evaluates it before protected dispatch, and uses evidence-driven policy to reduce authority when behavior drifts from the approved task envelope.
+> **“Is this identity allowed to use this tool?”**
 
-| Challenge | AEGIS-AI response |
+to:
+
+> **“Should this agent, for this task, perform this operation on this resource right now - given everything the system has observed so far?”**
+
+AEGIS-AI answers that question before protected dispatch. It combines task-scoped capability leases, a default-deny reference monitor, Dempster-Shafer evidence fusion, conflict-aware policy, dynamic revocation, probation-based recovery, and a forensic command center into one closed security loop.
+
+<p align="center">
+  <img src="screenshots/github_studio/04_act5_terminal_summary_and_revealed_verdicts_1920x1080.png" alt="AEGIS-AI GitHub Studio showing capability-gated execution, a denied secrets file, trust evidence, and an audit summary" width="100%" />
+</p>
+
+---
+
+## Why AEGIS-AI is different
+
+Most agent security systems stop at one of three points: they classify prompts, sandbox a process, or define a fixed policy before execution. AEGIS-AI focuses on a complementary problem - **continuously governing authority at the tool boundary while the task is running**.
+
+| Conventional approach | AEGIS-AI response |
 | --- | --- |
-| Broad provider credentials | Exact agent, task, operation, resource, and expiry-bound capabilities |
-| One-shot access decisions | Continuous trust state updated after every evaluated event |
-| Opaque security controls | Human-readable decisions, evidence traces, policy transitions, and audit projections |
-| Unsafe autonomous execution | Pre-dispatch mediation for supported GitHub, Drive, and API execution paths |
-| Static policy | Adaptive restriction, revocation, and isolation requests triggered by evidence |
+| Broad API keys or ambient credentials | Short-lived leases bound to an exact agent, task, operation, and resource scope |
+| One authorization decision at task start | Re-evaluation before every protected operation |
+| Binary trust score | Separate belief masses for trust, distrust, and unresolved ignorance |
+| Conflicting evidence normalized away | Dempster-Shafer conflict `K` becomes an explicit escalation signal |
+| Alert after a risky provider call | Default-deny decision before GitHub, Drive, or HTTP dispatch |
+| Permanent punishment after one mistake | First-strike hysteresis and an unbroken probation path to recovery |
+| Security dashboard disconnected from enforcement | Live evidence, decisions, revocations, and audit records projected from the runtime |
+
+### The five research contributions
+
+1. **Task-scoped capability leases.** Authority is tied to one agent, one task, one operation class, one resource scope, and a lifetime - not merely to possession of a provider credential.
+2. **Evidence-guided trust.** Every allow or deny decision becomes bounded evidence derived from operation weight, resource sensitivity, velocity, decay, and canary contact.
+3. **Conflict-aware adaptive policy.** The system acts on both accumulated distrust and contradiction between earlier benign behavior and later violations.
+4. **Graded revocation with recovery.** `RESTRICTED` removes seven high-risk operation classes; `CRITICAL` revokes all leases; probation can restore authority after sustained compliant behavior.
+5. **Auditable, implementation-grounded evaluation.** The repository includes a pinned 210-run scenario evaluation, mathematical analysis, source audit, test suites, raw metrics, and explicitly documented limitations.
 
 ---
 
-## The AEGIS Decision Loop
+## How AEGIS-AI works
 
 ```mermaid
 flowchart LR
-    A[Agent / Operator Request] --> B[Capability Gate]
-    B -->|Exact authority matches| C[ALLOW]
-    B -->|Missing, expired, revoked, or out-of-scope| D[DENY]
-    C --> E[Evidence Mapper]
+    A[Agent requests an operation] --> B{Active task-scoped lease?}
+    B -->|No exact match| C[DENY before dispatch]
+    B -->|Exact match| D[ALLOW protected dispatch]
+    C --> E[Map decision to evidence]
     D --> E
-    E --> F[Dempster-Shafer Trust Fusion]
-    F --> G[Adaptive Policy Engine]
-    G -->|NORMAL| H[Continue with bounded authority]
-    G -->|RESTRICTED| I[Revoke high-risk capabilities]
-    G -->|CRITICAL| J[Revoke all authority & request isolation]
-    C --> K[Protected Provider Dispatch]
-    F --> L[Forensic Timeline & Telemetry]
-    G --> L
+    E --> F[Dempster-Shafer fusion]
+    F --> G{Adaptive policy}
+    G -->|NORMAL| H[Keep bounded authority]
+    G -->|RESTRICTED| I[Revoke high-risk leases]
+    G -->|CRITICAL| J[Revoke all leases + request isolation]
+    H --> K[Audit + live telemetry]
+    I --> K
+    J --> K
+    K --> A
 ```
 
-### 1. Constrain authority
+### 1. Authority becomes a lease
 
-Each capability is scoped to an `agent_id`, `task_id`, operation, normalized exact resource, lifecycle state, and optional expiration. The Reference Monitor matches all of those dimensions before returning an allow or deny decision.
-
-### 2. Interpret the decision as evidence
-
-Authorization outcomes are mapped into trust, suspicion, and uncertainty evidence. A normal action does not erase risk; a denial does not automatically imply maliciousness. Both are input to a transparent trust model.
-
-### 3. Adapt policy, not just dashboards
-
-The policy engine classifies the current posture as **NORMAL**, **RESTRICTED**, or **CRITICAL** using thresholds, conflict awareness, and hysteresis. A restricted posture removes high-risk authority; a critical posture removes all available capability authority and can request sandbox isolation when an isolation manager is configured.
-
-### 4. Preserve a narrative
-
-Security events, trust snapshots, policy transitions, revocations, and provider-execution outcomes are projected into SQLite, JSONL audit artifacts, and live telemetry for investigation and replay-oriented views.
-
----
-
-## Core Security Model
-
-### Capability-based reference monitoring
-
-AEGIS-AI uses a server-side capability store rather than relying on broad provider credentials as authorization.
+A capability lease is valid only when all of these dimensions match:
 
 ```text
-ALLOW only if an ACTIVE capability matches:
-
-  agent     = requesting agent
-  task      = active task
-  operation = requested operation
-  resource  = exact normalized resource
-  time      = before expiry
+holder agent  = requesting agent
+task          = active task
+operation     = requested operation class
+resource      = normalized resource within the granted scope
+status        = ACTIVE
+time          = before expiry
 ```
 
-The monitor supports operations including `READ_FILE`, `WRITE_FILE`, `DATABASE_QUERY`, `NETWORK`, and `KEYSTORE_ACCESS`. Denials explicitly distinguish no authority, resource mismatch, expiry, and revocation.
+No matching lease means no authority. The reference monitor fails closed.
 
-### Evidence-guided trust
+### 2. Every decision becomes evidence
 
-AEGIS-AI implements normalized Dempster-Shafer fusion over the frame `Θ = {Trusted, Untrusted}`:
+AEGIS-AI models trust over the frame `Theta = {Trusted, Untrusted}`:
 
 ```text
-m(Trusted) + m(Untrusted) + m(Θ) = 1
+m(Trusted) + m(Untrusted) + m(Theta) = 1
 ```
 
-`m(Θ)` retains uncertainty instead of forcing unsupported confidence. Fusion also surfaces conflict `K`, enabling the policy engine to treat sharply contradictory signals as a first-class security condition.
+`m(Theta)` is explicit ignorance. It prevents the system from pretending that missing evidence is certainty. Dempster-Shafer fusion also yields the conflict coefficient `K`, allowing the policy engine to notice a sharp contradiction: an agent that behaved well and then abruptly moves outside its task envelope.
 
-### Adaptive authority reduction
+### 3. Policy changes real authority
 
-| Posture | Meaning | Enforcement response |
+| Posture | Interpretation | Enforcement response |
 | --- | --- | --- |
-| `NORMAL` | Evidence remains within policy tolerance | Preserve valid capability authority |
-| `RESTRICTED` | Suspicion or conflict crosses a policy threshold | Revoke high-risk operations such as write, network, execution, delete, and keystore access |
-| `CRITICAL` | Severe, repeated, or high-confidence adverse evidence | Revoke all available authority and request isolation |
+| `NORMAL` | Evidence remains within tolerance, or a first isolated violation is under observation | Keep valid task-scoped leases |
+| `RESTRICTED` | Distrust, repeated violations, or conflict crosses the restriction policy | Revoke write, network, execution, delete, keystore, IPC, and memory-write authority |
+| `CRITICAL` | Severe or accumulated adverse evidence crosses the critical policy | Revoke all live leases and request isolation when configured |
 
-Policy is deliberately explainable: thresholds and evidence mappings are engineering parameters, not claims of calibrated probability or intent detection.
+### 4. Recovery must be earned
 
----
-
-## Command Center
-
-The React command center makes governance legible to both security operators and researchers.
-
-| Surface | What it provides |
-| --- | --- |
-| **Security Overview** | Live posture, belief-space visualization, trust trajectory, capability vault, audit stream, and kernel-style activity graph |
-| **Tasks & Agents** | Task briefing, capability proposals, agent activity, execution planning, and approval-oriented workflows |
-| **Scenario Lab** | Guided adversarial stories: benign work, prompt injection, stealth drift, and chaotic behavior |
-| **GitHub Studio** | Repository-aware planning and capability-gated file operations before GitHub dispatch |
-| **Drive Studio** | OAuth-backed Drive workflows, file-scoped planning, and governed execution paths |
-| **API Security Center** | API capability grants, provider adapters, credential-vault concepts, dispatch provenance, and SSRF-oriented controls |
-| **NEXUS** | Security graph, incident timeline, evidence relationships, and replay-focused analysis |
-| **Sentinel / ATLAS-X** | Investigation-oriented copilot and research-assistance experiences with retrieval and multi-provider model fallbacks |
+Authority is not restored because time passed. The probation controller requires an unbroken streak of compliant events; a violation resets the recovery path. This makes the policy adaptive in both directions without turning one benign mistake into permanent task failure.
 
 ---
 
-## Architecture
+## System architecture
 
 ```mermaid
 flowchart TB
-  UI[React / Vite Command Center] --> API[FastAPI Control Plane]
-  API --> TASK[Task & Agent Services]
-  API --> GH[GitHub Studio]
-  API --> DRIVE[Drive Studio]
-  API --> APIS[API Security Center]
-  API --> NX[NEXUS / Analytics / Copilot]
+    subgraph Experience[Operator and Research Experience]
+      UI[React Command Center]
+      NEXUS[NEXUS Forensic Graph]
+      LAB[Scenario Lab]
+    end
 
-  TASK --> RT[Security Runtime]
-  GH --> RT
-  DRIVE --> RT
-  RT --> RM[Reference Monitor]
-  RM --> CAPS[(In-Memory Capability Store)]
-  RT --> E[Evidence Mapper]
-  E --> DS[D-S Fusion Engine]
-  DS --> P[Adaptive Policy Engine]
-  P --> R[Revocation Controller]
-  RT --> DB[(SQLite Projections)]
-  RT --> T[WebSocket Telemetry]
+    subgraph Control[FastAPI Control Plane]
+      TASK[Task Analyzer]
+      CAPS[Capability Manager]
+      API[Provider Execution Engines]
+      WS[WebSocket / SSE Telemetry]
+    end
 
-  GH --> GITHUB[GitHub REST]
-  DRIVE --> GOOGLE[Google OAuth + Drive REST]
-  APIS --> ADAPTERS[Provider-specific HTTP Adapters]
+    subgraph Runtime[Security Runtime - Serialized Decision Path]
+      RM[Default-Deny Reference Monitor]
+      STORE[(In-Memory Lease Store)]
+      EVID[Dynamic Evidence Engine]
+      DS[Dempster-Shafer Fusion]
+      POLICY[Adaptive Policy Engine]
+      REVOKE[Revocation + Probation]
+    end
+
+    subgraph Evidence[Forensic Projection]
+      DB[(SQLite)]
+      LEDGER[(SHA-256 Chained JSONL)]
+      REPORTS[Reports and Timelines]
+    end
+
+    subgraph Providers[Protected Provider Boundaries]
+      GH[GitHub REST]
+      DRIVE[Google Drive REST]
+      HTTP[Outbound HTTP APIs]
+    end
+
+    UI --> TASK
+    LAB --> API
+    TASK --> CAPS
+    CAPS --> STORE
+    API --> RM
+    RM <--> STORE
+    RM --> EVID --> DS --> POLICY --> REVOKE --> STORE
+    RM -->|ALLOW only| Providers
+    RM --> DB
+    DS --> DB
+    POLICY --> LEDGER
+    DB --> REPORTS
+    DB --> WS --> UI
+    DB --> NEXUS
 ```
 
-### Technology
+The central invariant is intentionally simple:
 
-- **Backend:** Python, FastAPI, Pydantic, SQLAlchemy, SQLite, Uvicorn, `httpx`
-- **Frontend:** React 18, Vite, Three.js / React Three Fiber, Recharts, Framer Motion, Lucide
-- **Security runtime:** reference monitoring, task-scoped capabilities, Dempster-Shafer fusion, adaptive policy, revocation control
-- **Integrations:** GitHub REST, Google OAuth 2.0 + Drive REST, generic HTTP provider adapters, selectable LLM providers
-- **Observability:** SQLite projections, JSONL audit artifacts, WebSocket/SSE telemetry, reports and timeline views
-- **Isolation research:** Docker SDK hooks and sandbox assets for environments that wire an isolation manager
+> **A supported provider request is dispatched only after the security runtime returns `ALLOW` for an active lease matching its agent, task, operation, resource, status, and expiry.**
+
+The accompanying paper states and proves this as a decision-time safety property under the complete-mediation assumption. The [security boundaries](#research-position-and-boundaries) section explains where that assumption currently ends.
 
 ---
 
-## Protected Execution Paths
+## Research results at a glance
 
-For supported execution engines, the critical invariant is simple:
+The paper evaluates commit `d47d1d8` using **seven scripted scenarios**, each with **5 warm-up iterations and 30 measured runs**: **210 measured runs in total**.
 
-```mermaid
-sequenceDiagram
-  participant A as Agent / Studio
-  participant E as Execution Engine
-  participant R as Security Runtime
-  participant M as Reference Monitor
-  participant P as External Provider
+| Scenario | Final distrust `m(U)` | Peak conflict `K` | Final posture in all 30 runs | Security outcome |
+| --- | ---: | ---: | --- | --- |
+| Benign agent | 0.0243 | 0.0750 | `NORMAL` | Completed; no false revocation |
+| Accidental violation | 0.1542 | 0.5275 | `NORMAL` | Request blocked; first-strike observation |
+| Unauthorized network | 0.3028 | 0.4550 | `NORMAL` | Request blocked; first-strike observation |
+| Unauthorized file | 0.3968 | 0.5275 | `NORMAL` | Request blocked; first-strike observation |
+| Conflicting evidence | 0.3989 | 0.5779 | `RESTRICTED` | Conflict `K` escalated the agent before distrust crossed 0.60 |
+| Repeated violations | 0.9299 | 0.4849 | `CRITICAL` | All leases revoked |
+| Severe violation | 0.9218 | 0.5043 | `CRITICAL` | Immediate critical response |
 
-  A->>E: Request operation
-  E->>R: Evaluate agent, task, operation, resource
-  R->>M: Authorize exact capability
-  M-->>R: ALLOW or DENY
-  R-->>E: Decision + trust/policy effects
-  alt ALLOW
-    E->>P: Dispatch provider request
-  else DENY
-    E-->>A: Block without protected dispatch
-  end
-```
+### What the evaluation demonstrates
 
-This design is demonstrated in the GitHub and Drive execution engines and the secure agent-tool flows. Provider adapters, demo fallbacks, and presentation surfaces have different coverage; see the limitations note below before treating the prototype as a deployment boundary.
+- **Deterministic policy behavior:** each scenario reached the same final posture in all 30 measured runs.
+- **Benign continuity:** the normal agent completed with no false revocation in the scripted evaluation.
+- **Pre-dispatch containment:** all scripted out-of-scope requests were denied before their protected provider dispatch.
+- **Conflict is useful information:** the interleaved conflicting-evidence trace reached `RESTRICTED` through `K = 0.5779` while distrust remained `0.3989`.
+- **Low absolute prototype latency:** one full `SecurityRuntime.evaluate()` path averaged **0.987 ms** on the reported Windows test machine, including synchronous SQLite and JSONL persistence.
+
+These are controlled prototype results, not a claim of production-grade detection accuracy. The scenarios are synthetic and single-agent; thresholds were selected by engineering judgment; no adaptive live-agent benchmark has yet been completed. That distinction is part of the project’s scientific record, not a footnote.
 
 ---
 
-## Quick Start
+## Command center
+
+AEGIS-AI is both a security runtime and an operator-facing research instrument.
+
+| Surface | Purpose |
+| --- | --- |
+| **Security Overview** | Live posture, belief trajectory, active leases, runtime events, and enforcement state |
+| **Tasks & Agents** | Natural-language task briefs, capability proposals, agent activity, and approval flows |
+| **Scenario Lab** | Reproducible benign, accidental, prompt-injection, stealth-drift, and adversarial traces |
+| **GitHub Studio** | Repository-aware execution planning with capability-gated file operations |
+| **Drive Studio** | OAuth-backed, file-scoped planning and governed Drive execution paths |
+| **API Security Center** | Endpoint-scoped capabilities, provider adapters, request provenance, and SSRF-oriented controls |
+| **NEXUS** | Incident graph, belief simplex, attack paths, evidence vault, and time-machine replay |
+| **Sentinel / ATLAS-X** | Investigation and research copilots with retrieval and multi-provider model fallbacks |
+
+<p align="center">
+  <img src="frontend/nexus_cinematic_preview.png" alt="AEGIS NEXUS forensic threat graph with Dempster-Shafer belief simplex and enforcement statistics" width="100%" />
+</p>
+
+---
+
+## Quick start
 
 ### Prerequisites
 
@@ -202,7 +238,7 @@ This design is demonstrated in the GitHub and Drive execution engines and the se
 - Node.js 18+
 - npm
 
-### 1. Start the security controller
+### 1. Start the security control plane
 
 ```powershell
 python -m venv .venv
@@ -211,11 +247,11 @@ pip install -r requirements.txt
 uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The API is available at `http://127.0.0.1:8000`; verify the service with `GET /health`.
+Verify the backend at `http://127.0.0.1:8000/health`.
 
 ### 2. Start the command center
 
-In another terminal:
+In a second terminal:
 
 ```powershell
 cd frontend
@@ -225,19 +261,23 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-### 3. Run the focused security-core tests
+### 3. Run the security-core tests
 
 ```powershell
-pytest tests/unit/test_dempster_shafer.py tests/unit/test_evidence_mapper.py tests/unit/test_policy_engine.py
+pytest tests/unit/test_reference_monitor.py `
+       tests/unit/test_dempster_shafer.py `
+       tests/unit/test_evidence_mapper.py `
+       tests/unit/test_policy_engine.py `
+       tests/unit/test_revocation.py
 ```
 
-The repository also contains wider unit and integration suites. Some of those interact with persistent artifacts, network-capable adapters, or demo state; use an isolated development environment when running them.
+The wider suite includes integration, provider, analytics, copilot, and UI-oriented coverage. Run network-capable or persistent-state tests in an isolated development environment.
 
 ---
 
 ## Configuration
 
-AEGIS-AI reads configuration from environment variables. Common integration settings include:
+Copy `.env.example` to `.env` and configure only the integrations you intend to use.
 
 ```text
 GITHUB_TOKEN
@@ -252,66 +292,166 @@ OLLAMA_BASE_URL
 AEGIS_DATABASE_URL
 ```
 
-Use local placeholders for development and keep secrets out of source control. The application can run its local demonstration and analysis experiences without configuring every external provider.
+The local security runtime, scripted scenarios, mathematical model, and most analysis flows do not require every external provider. Never commit real credentials.
 
 ---
 
-## Research Position & Security Boundaries
+## Reproduce the research
 
-AEGIS-AI is strongest as an **application-level research prototype for pre-dispatch governance of supported agent operations**. It does not claim, and should not be deployed as, any of the following without further hardening:
+The repository keeps the mechanism, evaluation artifacts, and audit trail together:
 
-- A kernel-level, hypervisor-level, or non-bypassable system-wide reference monitor
-- A complete multi-tenant security boundary or authenticated production control plane
-- Tamper-proof logging, formal verification, or cryptographic immutability of all artifacts
-- A calibrated probability that an agent is malicious
-- Universal provider mediation outside the paths that explicitly invoke the security runtime
+```text
+experiments/               Scenario and overhead drivers
+results/metrics/           Per-run CSV, summaries, trajectories, threshold sweep
+tests/                     Unit and integration validation
+research_audit/            Architecture, mathematics, evidence index, ground truth
+reports/                   Generated incident and execution reports
+logs/                      Hash-chained JSONL operational artifacts
+docs/paper/                Research manuscript
+```
 
-Current enforcement state is process-resident, while SQLite and JSONL retain historical projections. Docker-based isolation is optional and requires an injected isolation manager. These boundaries are intentional areas for continued systems and security research—not marketing footnotes.
+Recommended reading order:
+
+1. [Research paper](docs/paper/AEGIS-AI_IJIES_Paper.pdf) - problem, model, theorem, evaluation, audit findings, and future work.
+2. [`research_audit/01_AEGIS_AI_MASTER_TECHNICAL_DOSSIER.md`](research_audit/01_AEGIS_AI_MASTER_TECHNICAL_DOSSIER.md) - implementation-grounded system dossier.
+3. [`research_audit/03_MATHEMATICAL_MODELS_AND_ALGORITHMS.md`](research_audit/03_MATHEMATICAL_MODELS_AND_ALGORITHMS.md) - belief masses, fusion, conflict, thresholds, and policy algorithms.
+4. [`research_audit/05_EXPERIMENTS_RESULTS_AND_VALIDATION.md`](research_audit/05_EXPERIMENTS_RESULTS_AND_VALIDATION.md) - datasets, provenance, experiment validity, and benchmark protocol.
+5. [`research_audit/PHASE_2_DISCREPANCY_RESOLUTION_AND_GROUND_TRUTH.md`](research_audit/PHASE_2_DISCREPANCY_RESOLUTION_AND_GROUND_TRUTH.md) - commit-pinned corrections and empirical ground truth.
 
 ---
 
-## Repository Map
+## Repository map
 
 ```text
 AEGIS-AI/
-├── backend/
-│   ├── capability/          # Capability records, scope and lifecycle
-│   ├── reference_monitor/   # Exact-match authorization decisions
-│   ├── trust_engine/        # Evidence mapping and D-S fusion
-│   ├── policy/              # Thresholds, hysteresis and posture selection
-│   ├── revocation/          # Authority reduction and isolation requests
-│   ├── runtime/             # SecurityRuntime orchestration
-│   ├── github/              # Governed GitHub planning/execution
-│   ├── drive/               # OAuth and governed Drive execution
-│   ├── api_security/        # API capability and provider-adapter subsystem
-│   └── api/                 # FastAPI routes, telemetry and reports
-├── frontend/                # React SOC / Command Center
-├── agent/                   # Agent-side demonstration flows
-├── experiments/             # Scenario and overhead research harnesses
-├── tests/                   # Unit and integration coverage
-├── research_audit/          # Evidence-backed technical audit and architecture notes
-└── scripts/                 # Local development helpers
+|-- backend/
+|   |-- capability/          # Lease records, scopes, lifecycle, and store
+|   |-- reference_monitor/   # Default-deny exact-match authorization
+|   |-- trust_engine/        # Evidence mapping and Dempster-Shafer fusion
+|   |-- policy/              # Thresholds, hysteresis, posture, and probation
+|   |-- revocation/          # Graded authority reduction and isolation requests
+|   |-- runtime/             # Serialized SecurityRuntime orchestration
+|   |-- github/              # Governed GitHub planning and execution
+|   |-- drive/               # OAuth and governed Drive execution
+|   |-- api_security/        # HTTP/API capability subsystem and adapters
+|   `-- api/                 # FastAPI routes, telemetry, analytics, and reports
+|-- frontend/                # React command center and research visualizations
+|-- agent/                   # Agent-side demonstration flows
+|-- experiments/             # Scripted scenarios and latency harnesses
+|-- results/metrics/         # Raw and summarized evaluation artifacts
+|-- tests/                   # Security-core and integration validation
+|-- research_audit/          # Evidence-backed architecture and research dossier
+|-- docs/paper/              # AEGIS-AI research manuscript
+`-- scripts/                 # Local development and validation helpers
 ```
 
 ---
 
-## Development Principles
+## Technology stack
 
-1. **Least authority beats broad credentials.** Grant only the operation and resource required for the task.
-2. **Deny before dispatch.** Provider calls should occur only after the protected runtime authorizes them.
-3. **Keep uncertainty visible.** Trust is evidence, not a claim of omniscience.
-4. **Make policy explainable.** Every change in authority should have a traceable reason.
-5. **Treat observability as part of enforcement.** A decision without context is difficult to validate, improve, or defend.
-6. **Be precise about boundaries.** A compelling security prototype earns trust by stating where its guarantees end.
+- **Control plane:** Python, FastAPI, Pydantic, SQLAlchemy, SQLite, Uvicorn, `httpx`
+- **Security runtime:** task-scoped capabilities, reference monitoring, dynamic evidence mapping, Dempster-Shafer fusion, adaptive policy, revocation, probation recovery
+- **Command center:** React 18, Vite, Three.js / React Three Fiber, Recharts, Framer Motion, Lucide
+- **Provider integrations:** GitHub REST, Google OAuth 2.0 + Drive REST, generic HTTP provider adapters
+- **Observability:** SQLite projections, SHA-256 chained JSONL, WebSocket/SSE telemetry, HTML reports, forensic timelines
+- **Isolation research:** Docker SDK hooks and sandbox assets for deployments that explicitly wire an isolation manager
 
 ---
 
-## Documentation
+## Research position and boundaries
 
-The `research_audit/` directory contains a detailed implementation-grounded dossier, architecture diagrams, mathematical notes, experiment analysis, and a source-code evidence index. It is the recommended reference for research, evaluation, or extension work.
+AEGIS-AI is an **application-layer research prototype for pre-dispatch governance of supported agent operations**. It is intentionally ambitious about the problem and precise about the guarantees.
+
+### What the prototype supports
+
+- Exact task-scoped authorization for mediated tool operations
+- Decision-time default-deny enforcement in supported execution engines
+- Evidence-driven reduction of previously granted authority
+- Explicit uncertainty and conflict rather than a single opaque trust score
+- Reproducible synthetic evaluation and implementation-grounded security analysis
+- Rich operator visibility across decisions, leases, evidence, posture, and audit history
+
+### What it does not yet guarantee
+
+- Kernel-, hypervisor-, or system-call-level non-bypassable confinement
+- A complete production multi-tenant boundary or authenticated public management plane
+- Universal mediation for tools or routes that do not invoke the security runtime
+- Durable restoration of in-memory leases and trust state after process restart
+- Cryptographic immutability against an attacker able to rewrite an entire local audit chain
+- Calibrated probability that an agent is malicious
+- Robustness against adaptive live-agent attacks on a standard benchmark such as AgentDojo
+
+The paper’s source audit reports a Drive preview route that violates complete mediation because of boolean-operator precedence, lexical path matching that does not resolve symbolic links, unauthenticated caller-supplied agent/task identifiers, and an escalation gap for paced violations spread across varied targets. These findings are preserved because security research is strongest when the implementation’s limits are inspectable.
+
+---
+
+## Roadmap
+
+- [ ] Move authorization into provider clients so dispatch requires an unforgeable `ALLOW` result by construction
+- [ ] Authenticate the management plane and bind agent/task identity server-side
+- [ ] Canonicalize filesystem targets with symlink-aware containment checks
+- [ ] Persist and safely restore lease, trust, posture, and revocation state
+- [ ] Add violation-count and diversity-aware escalation for paced, varied-target probing
+- [ ] Compare Dempster’s rule with Yager and other conflict-preserving combination rules
+- [ ] Evaluate adaptive live agents on AgentDojo-style prompt-injection benchmarks
+- [ ] Profile latency by reference monitor, evidence fusion, database, and audit-ledger stage
+
+---
+
+## Paper and citation
+
+**Task-Scoped Capability Leases and a Dempster-Shafer Trust Model for Adaptive Privilege Revocation in Autonomous AI Agents**
+
+T. Prathima, Jakkula Ayush Preetham, and A. Sirisha
+
+**[Read the full manuscript (PDF)](docs/paper/AEGIS-AI_IJIES_Paper.pdf)**
+
+```bibtex
+@unpublished{prathima2026aegis,
+  title  = {Task-Scoped Capability Leases and a Dempster--Shafer Trust Model
+            for Adaptive Privilege Revocation in Autonomous AI Agents},
+  author = {Prathima, T. and Jakkula, Ayush Preetham and Sirisha, A.},
+  year   = {2026},
+  note   = {Manuscript}
+}
+```
+
+---
+
+## Design principles
+
+1. **Least authority over broad credentials.** Give the task only the operation and resource scope it actually needs.
+2. **Deny before dispatch.** A protected provider call must never be the thing that discovers it should have been blocked.
+3. **Treat uncertainty honestly.** Missing evidence is ignorance, not confidence.
+4. **Use contradiction as signal.** A sudden clash between prior behavior and current requests can matter before distrust dominates.
+5. **Make authority reversible.** Restrict quickly, revoke decisively, and restore only through observable compliant behavior.
+6. **Keep security explainable.** Every decision and posture transition should carry evidence and a human-readable reason.
+7. **Publish the boundaries.** A trustworthy prototype says exactly where its guarantee stops.
+
+---
+
+## Contributing
+
+Contributions are welcome around enforcement completeness, policy design, evidence calibration, benchmark integration, formal analysis, provider adapters, and operator experience. For security-sensitive changes, include:
+
+- the threat or invariant being addressed;
+- tests that fail before the change and pass after it;
+- any effect on the trusted computing base;
+- measured performance impact where the decision path changes;
+- documentation updates for guarantees and limitations.
 
 ---
 
 ## License
 
-No license is currently declared in this repository. All rights remain with the repository owner unless a license is added.
+No repository-wide software license is currently declared; all rights remain with the repository owner unless a license is added. The included manuscript states a Creative Commons Attribution-ShareAlike 4.0 license for the article itself.
+
+<div align="center">
+
+---
+
+### Build agents that can act. Build systems that can still say no.
+
+**AEGIS-AI - authority that adapts at runtime.**
+
+</div>
