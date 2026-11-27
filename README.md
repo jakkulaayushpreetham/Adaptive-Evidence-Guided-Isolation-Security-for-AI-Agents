@@ -135,6 +135,20 @@ Authority is not restored because time passed. The probation controller requires
 
 AEGIS-AI is organized as **four cooperating security planes around one serialized decision kernel**. The reference monitor answers the immediate authorization question; the adaptive loop decides how the answer should change future authority; the forensic plane makes the entire causal chain inspectable.
 
+### Architecture atlas
+
+| View | Architectural question answered | Perspective |
+| --- | --- | --- |
+| **Trust-zone blueprint** | Where do trusted and untrusted responsibilities begin and end? | System context + trust boundaries |
+| **Runtime transaction** | What happens during one protected operation? | End-to-end sequence |
+| **Evidence intelligence fabric** | How does raw behavior become an authority-changing policy decision? | Dataflow + decision intelligence |
+| **Provider gateway mesh** | How is one security contract applied across heterogeneous providers? | Ports-and-adapters enforcement |
+| **Adaptive posture machine** | How does the system escalate, remain stable, and recover? | State transitions |
+| **State ownership topology** | Which security state is live, durable, external, or restart-sensitive? | Deployment + persistence |
+| **Forensic causality fabric** | How can an operator reconstruct why authority changed? | Event sourcing + observability |
+
+#### Architecture 1 - Trust-zone and security-plane blueprint
+
 ```mermaid
 flowchart TB
     classDef untrusted fill:#2b1320,stroke:#fb7185,color:#fff,stroke-width:2px
@@ -245,6 +259,8 @@ This binding prevents an agent from borrowing authority across tasks, operation 
 
 ### One request through the entire system
 
+#### Architecture 2 - Serialized runtime transaction
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -291,7 +307,132 @@ sequenceDiagram
 
 The current decision updates trust on **both** branches. An allowed action contributes bounded positive evidence; a denied action contributes adverse evidence. This means the runtime learns from the request stream without allowing the trust model to override the capability gate.
 
+### Evidence intelligence fabric
+
+#### Architecture 3 - From behavior to adaptive authority
+
+```mermaid
+flowchart LR
+    classDef event fill:#172554,stroke:#60a5fa,color:#fff,stroke-width:2px
+    classDef sensor fill:#164e63,stroke:#22d3ee,color:#fff,stroke-width:2px
+    classDef math fill:#3b0764,stroke:#c084fc,color:#fff,stroke-width:2px
+    classDef policy fill:#713f12,stroke:#facc15,color:#fff,stroke-width:2px
+    classDef safe fill:#064e3b,stroke:#34d399,color:#fff,stroke-width:2px
+    classDef warn fill:#7c2d12,stroke:#fb923c,color:#fff,stroke-width:2px
+    classDef danger fill:#7f1d1d,stroke:#fb7185,color:#fff,stroke-width:3px
+
+    EVENT[Authorization Event<br/>ALLOW or DENY]:::event
+
+    subgraph CONTEXT[CONTEXT SENSORS]
+      SENS[Resource Sensitivity<br/>base tier x operation weight]:::sensor
+      VEL[Velocity Tracker<br/>5-second sliding window]:::sensor
+      TIME[Temporal Decay<br/>idle-time attenuation]:::sensor
+      CANARY[Canary Detector<br/>high-confidence tripwire]:::sensor
+      HISTORY[Behavior History<br/>violations + compliance streak]:::sensor
+    end
+
+    subgraph FUSION[EVIDENCE FUSION CORE]
+      MASS[Dynamic Mass Generator<br/>m2 T · U · Theta]:::math
+      PRIOR[Prior Trust State<br/>m1 T · U · Theta]:::math
+      DS[Dempster-Shafer Combiner]:::math
+      VECTOR[Belief Vector<br/>trust · distrust · ignorance]:::math
+      CONFLICT[Conflict Signal K<br/>behavioral contradiction]:::math
+    end
+
+    subgraph DECISION[POLICY SYNTHESIS]
+      HYST[First-Strike Hysteresis]:::policy
+      THRESH[Restriction + Critical Thresholds]:::policy
+      PROB[Probation Recovery Logic]:::policy
+      CLASSIFY{Posture Classifier}:::policy
+    end
+
+    NORMAL[NORMAL<br/>preserve bounded leases]:::safe
+    RESTRICTED[RESTRICTED<br/>revoke 7 high-risk classes]:::warn
+    CRITICAL[CRITICAL<br/>revoke all authority]:::danger
+
+    EVENT --> SENS
+    EVENT --> VEL
+    EVENT --> CANARY
+    EVENT --> HISTORY
+    TIME --> MASS
+    SENS --> MASS
+    VEL --> MASS
+    CANARY --> MASS
+    MASS --> DS
+    PRIOR --> DS
+    DS --> VECTOR
+    DS --> CONFLICT
+    VECTOR --> THRESH
+    CONFLICT --> THRESH
+    HISTORY --> HYST
+    HISTORY --> PROB
+    HYST --> CLASSIFY
+    THRESH --> CLASSIFY
+    PROB --> CLASSIFY
+    CLASSIFY --> NORMAL
+    CLASSIFY --> RESTRICTED
+    CLASSIFY --> CRITICAL
+    VECTOR -.->|becomes next prior| PRIOR
+```
+
+This architecture deliberately separates **measurement** from **authority**. Sensors produce context, fusion produces an epistemic state, policy selects a posture, and only the revocation controller mutates leases. No evidence score can directly bypass the reference monitor or create permission.
+
+### Multi-provider gateway mesh
+
+#### Architecture 4 - One authorization contract, multiple external systems
+
+```mermaid
+flowchart TB
+    classDef request fill:#172554,stroke:#60a5fa,color:#fff,stroke-width:2px
+    classDef gate fill:#052e2b,stroke:#2dd4bf,color:#fff,stroke-width:3px
+    classDef adapter fill:#3b0764,stroke:#c084fc,color:#fff,stroke-width:2px
+    classDef provider fill:#111827,stroke:#94a3b8,color:#fff,stroke-width:2px
+    classDef deny fill:#7f1d1d,stroke:#fb7185,color:#fff,stroke-width:3px
+    classDef audit fill:#713f12,stroke:#facc15,color:#fff,stroke-width:2px
+
+    AGENT[Agent / Studio / Task Runner]:::request
+    ENVELOPE[Canonical Request Envelope<br/>agent · task · op · resource]:::request
+
+    subgraph TCB[AEGIS TRUSTED COMPUTING BASE]
+      RUNTIME[SecurityRuntime.evaluate]:::gate
+      MONITOR[Reference Monitor]:::gate
+      LEASES[(Capability Lease Store)]:::gate
+      RESULT{Runtime Result}:::gate
+      MONITOR <--> LEASES
+      RUNTIME --> MONITOR --> RESULT
+    end
+
+    subgraph PORTS[PROTECTED EXECUTION PORTS]
+      GHENG[GitHub Execution Engine<br/>READ_FILE · WRITE_FILE]:::adapter
+      DRENG[Drive Execution Engine<br/>file-scoped READ_FILE]:::adapter
+      APIGW[API Security Gateway<br/>NETWORK + endpoint scope]:::adapter
+    end
+
+    subgraph EXTERNAL[EXTERNAL TRUST DOMAINS]
+      GH[GitHub REST API]:::provider
+      DRIVE[Google Drive REST API]:::provider
+      HTTP[Remote HTTP Services]:::provider
+    end
+
+    BLOCK[DENY<br/>return reason · zero protected dispatch]:::deny
+    TRAIL[Decision + Provider Outcome<br/>audit correlation]:::audit
+
+    AGENT --> ENVELOPE --> RUNTIME
+    RESULT -->|ALLOW| GHENG --> GH
+    RESULT -->|ALLOW| DRENG --> DRIVE
+    RESULT -->|ALLOW| APIGW --> HTTP
+    RESULT -->|DENY| BLOCK
+    GHENG --> TRAIL
+    DRENG --> TRAIL
+    APIGW --> TRAIL
+    BLOCK --> TRAIL
+```
+
+The mesh uses a **ports-and-adapters pattern**: provider engines translate GitHub paths, Drive file IDs, and HTTP endpoints into the same security tuple before dispatch. The desired invariant is provider-independent even though each adapter has different resource semantics.
+
 ### Adaptive posture state machine
+
+#### Architecture 5 - Escalation, stability, and recovery
 
 ```mermaid
 stateDiagram-v2
@@ -333,6 +474,8 @@ stateDiagram-v2
 
 ### State ownership and restart semantics
 
+#### Architecture 6 - Live authority versus durable evidence
+
 ```mermaid
 flowchart LR
     classDef live fill:#052e2b,stroke:#2dd4bf,color:#fff,stroke-width:2px
@@ -364,6 +507,66 @@ flowchart LR
 ```
 
 Live leases, trust masses, and postures are process-resident dictionaries. SQLite and JSONL are historical projections, not an authority-recovery database. A backend restart therefore returns to an empty lease set and vacuous trust rather than silently restoring old privileges.
+
+### Forensic causality fabric
+
+#### Architecture 7 - From one decision to an explainable incident narrative
+
+```mermaid
+flowchart LR
+    classDef source fill:#172554,stroke:#60a5fa,color:#fff,stroke-width:2px
+    classDef event fill:#052e2b,stroke:#2dd4bf,color:#fff,stroke-width:2px
+    classDef store fill:#713f12,stroke:#facc15,color:#fff,stroke-width:2px
+    classDef view fill:#3b0764,stroke:#c084fc,color:#fff,stroke-width:2px
+    classDef human fill:#7c2d12,stroke:#fb923c,color:#fff,stroke-width:2px
+
+    REQUEST[Agent Request]:::source
+    AUTH[Authorization Decision]:::event
+    TRUST[Trust Snapshot<br/>T · U · Theta · K]:::event
+    POLICY[Policy Transition]:::event
+    REVOKE[Capability Revocation]:::event
+    PROVIDER[Provider Dispatch Outcome]:::event
+
+    subgraph PROJECTION[FORENSIC PROJECTION LAYER]
+      SQL[(SQLite Relational Projection)]:::store
+      CHAIN[(SHA-256 Chained JSONL)]:::store
+      STREAM[Live WebSocket / SSE Stream]:::store
+    end
+
+    subgraph EXPERIENCE[INVESTIGATION EXPERIENCE]
+      NEXUS[NEXUS Causal Graph]:::view
+      TIMELINE[Incident Timeline]:::view
+      REPORT[Exportable HTML Report]:::view
+      SENTINEL[Sentinel / ATLAS-X Analysis]:::view
+    end
+
+    OPERATOR[Security Operator / Researcher]:::human
+
+    REQUEST --> AUTH --> TRUST --> POLICY --> REVOKE
+    AUTH --> PROVIDER
+    AUTH --> SQL
+    TRUST --> SQL
+    POLICY --> SQL
+    REVOKE --> SQL
+    PROVIDER --> SQL
+    AUTH --> CHAIN
+    POLICY --> CHAIN
+    REVOKE --> CHAIN
+    AUTH --> STREAM
+    TRUST --> STREAM
+    POLICY --> STREAM
+    SQL --> NEXUS
+    SQL --> TIMELINE
+    SQL --> REPORT
+    CHAIN --> REPORT
+    STREAM --> SENTINEL
+    NEXUS --> OPERATOR
+    TIMELINE --> OPERATOR
+    REPORT --> OPERATOR
+    SENTINEL --> OPERATOR
+```
+
+The forensic plane preserves causality rather than only counters: **request -> authorization -> evidence -> posture -> authority mutation -> provider outcome**. That chain is what allows a reviewer to ask not merely “what was blocked?” but “which evidence changed which authority, and why?”
 
 ### Enforcement invariants
 
