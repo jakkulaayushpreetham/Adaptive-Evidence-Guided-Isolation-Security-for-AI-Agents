@@ -12,7 +12,17 @@
 [![Security](https://img.shields.io/badge/security-capability_based-0b1220?style=for-the-badge&logo=securityscorecard&logoColor=white&color=7C3AED)](#how-aegis-ai-works)
 [![Paper](https://img.shields.io/badge/read-the_research_paper-0b1220?style=for-the-badge&logo=readthedocs&logoColor=white&color=E11D48)](docs/paper/AEGIS-AI_IJIES_Paper.pdf)
 
-[Read the paper](docs/paper/AEGIS-AI_IJIES_Paper.pdf) · [See the architecture](#system-architecture) · [Reproduce the evaluation](#reproduce-the-research) · [Run locally](#quick-start) · [Understand the boundaries](#research-position-and-boundaries)
+[Read the paper](docs/paper/AEGIS-AI_IJIES_Paper.pdf) · [Explore the architecture](#architecture-blueprint) · [Trace one decision](#one-request-through-the-entire-system) · [Reproduce the evaluation](#reproduce-the-research) · [Run locally](#quick-start)
+
+<table>
+  <tr>
+    <td align="center"><strong>10</strong><br/><sub>Operation classes</sub></td>
+    <td align="center"><strong>3</strong><br/><sub>Adaptive postures</sub></td>
+    <td align="center"><strong>4</strong><br/><sub>Security planes</sub></td>
+    <td align="center"><strong>210</strong><br/><sub>Measured runs</sub></td>
+    <td align="center"><strong>0.987 ms</strong><br/><sub>Mean full decision</sub></td>
+  </tr>
+</table>
 
 </div>
 
@@ -121,65 +131,253 @@ Authority is not restored because time passed. The probation controller requires
 
 ---
 
-## System architecture
+## Architecture blueprint
+
+AEGIS-AI is organized as **four cooperating security planes around one serialized decision kernel**. The reference monitor answers the immediate authorization question; the adaptive loop decides how the answer should change future authority; the forensic plane makes the entire causal chain inspectable.
 
 ```mermaid
 flowchart TB
-    subgraph Experience[Operator and Research Experience]
-      UI[React Command Center]
-      NEXUS[NEXUS Forensic Graph]
-      LAB[Scenario Lab]
+    classDef untrusted fill:#2b1320,stroke:#fb7185,color:#fff,stroke-width:2px
+    classDef control fill:#10233f,stroke:#38bdf8,color:#fff,stroke-width:2px
+    classDef kernel fill:#052e2b,stroke:#2dd4bf,color:#fff,stroke-width:3px
+    classDef adaptive fill:#27164f,stroke:#a78bfa,color:#fff,stroke-width:2px
+    classDef evidence fill:#2b2410,stroke:#fbbf24,color:#fff,stroke-width:2px
+    classDef provider fill:#1f2937,stroke:#94a3b8,color:#fff,stroke-width:2px
+
+    subgraph Z0[ZONE 0 - UNTRUSTED EXECUTION]
+      AGENT[LLM Agent / Planner]:::untrusted
+      CONTENT[Documents · Repositories · API Responses]:::untrusted
+      CONTENT -->|may alter the next action| AGENT
     end
 
-    subgraph Control[FastAPI Control Plane]
-      TASK[Task Analyzer]
-      CAPS[Capability Manager]
-      API[Provider Execution Engines]
-      WS[WebSocket / SSE Telemetry]
+    subgraph Z1[ZONE 1 - OPERATOR CONTROL PLANE]
+      UI[React Command Center]:::control
+      BRIEF[Human Task Brief]:::control
+      ANALYZER[Task Analyzer + Policy Proposal]:::control
+      CM[Capability Manager]:::control
+      BRIEF --> ANALYZER -->|proposed scopes| CM
+      UI <--> ANALYZER
     end
 
-    subgraph Runtime[Security Runtime - Serialized Decision Path]
-      RM[Default-Deny Reference Monitor]
-      STORE[(In-Memory Lease Store)]
-      EVID[Dynamic Evidence Engine]
-      DS[Dempster-Shafer Fusion]
-      POLICY[Adaptive Policy Engine]
-      REVOKE[Revocation + Probation]
+    subgraph Z2[ZONE 2 - TRUSTED SECURITY RUNTIME]
+      subgraph AP[AUTHORITY PLANE]
+        STORE[(Task-Scoped Lease Store)]:::kernel
+        MATCH[Scope + Lifecycle Matcher]:::kernel
+      end
+
+      subgraph MP[MEDIATION PLANE]
+        GATE[SecurityRuntime.evaluate]:::kernel
+        RM[Default-Deny Reference Monitor]:::kernel
+        ENGINE[Protected Execution Engines]:::kernel
+      end
+
+      subgraph ADP[ADAPTATION PLANE]
+        MAP[Dynamic Evidence Mapper]:::adaptive
+        DS[Dempster-Shafer Fusion]:::adaptive
+        POLICY[Hysteresis-Aware Policy]:::adaptive
+        REVOKE[Revocation + Probation]:::adaptive
+      end
+
+      CM -->|issue / expire / revoke| STORE
+      ENGINE --> GATE --> RM
+      RM <--> MATCH <--> STORE
+      RM -->|decision becomes evidence| MAP --> DS --> POLICY --> REVOKE
+      REVOKE -->|change future authority| STORE
     end
 
-    subgraph Evidence[Forensic Projection]
-      DB[(SQLite)]
-      LEDGER[(SHA-256 Chained JSONL)]
-      REPORTS[Reports and Timelines]
+    subgraph Z3[ZONE 3 - FORENSIC AND OBSERVABILITY PLANE]
+      SQL[(SQLite Projection)]:::evidence
+      LOG[(SHA-256 Chained JSONL)]:::evidence
+      BUS[WebSocket / SSE Telemetry]:::evidence
+      REPORT[Reports · NEXUS · Timelines]:::evidence
+      SQL --> REPORT
+      LOG --> REPORT
+      BUS --> UI
     end
 
-    subgraph Providers[Protected Provider Boundaries]
-      GH[GitHub REST]
-      DRIVE[Google Drive REST]
-      HTTP[Outbound HTTP APIs]
+    subgraph Z4[ZONE 4 - EXTERNAL PROVIDERS]
+      GH[GitHub REST]:::provider
+      DRIVE[Google Drive REST]:::provider
+      HTTP[Outbound HTTP APIs]:::provider
     end
 
-    UI --> TASK
-    LAB --> API
-    TASK --> CAPS
-    CAPS --> STORE
-    API --> RM
-    RM <--> STORE
-    RM --> EVID --> DS --> POLICY --> REVOKE --> STORE
-    RM -->|ALLOW only| Providers
-    RM --> DB
-    DS --> DB
-    POLICY --> LEDGER
-    DB --> REPORTS
-    DB --> WS --> UI
-    DB --> NEXUS
+    AGENT -->|agent · task · operation · resource| ENGINE
+    RM -->|ALLOW| ENGINE
+    RM -->|DENY - no provider call| AGENT
+    ENGINE -->|dispatch only after ALLOW| GH
+    ENGINE -->|dispatch only after ALLOW| DRIVE
+    ENGINE -->|dispatch only after ALLOW| HTTP
+    GATE --> SQL
+    DS --> SQL
+    POLICY --> LOG
+    GATE --> BUS
 ```
 
-The central invariant is intentionally simple:
+### Four planes, one closed loop
 
-> **A supported provider request is dispatched only after the security runtime returns `ALLOW` for an active lease matching its agent, task, operation, resource, status, and expiry.**
+| Plane | Primary question | Core components | Security effect |
+| --- | --- | --- | --- |
+| **Authority** | What may this exact agent do for this exact task? | Capability manager, lease store, scope matcher, lifecycle state | Converts broad credentials into narrow, expiring authority |
+| **Mediation** | May this operation reach the provider now? | Protected engines, `SecurityRuntime`, reference monitor | Returns `ALLOW` or fails closed before supported dispatch |
+| **Adaptation** | What should this decision do to future authority? | Evidence mapper, D-S fusion, policy engine, revocation, probation | Preserves, narrows, revokes, or restores leases |
+| **Forensics** | Can an operator reconstruct why the system acted? | SQLite projection, JSONL chain, telemetry, reports, NEXUS | Preserves the event-to-evidence-to-policy causal narrative |
 
-The accompanying paper states and proves this as a decision-time safety property under the complete-mediation assumption. The [security boundaries](#research-position-and-boundaries) section explains where that assumption currently ends.
+The architectural center is not the dashboard or the model. It is the **serialized runtime transaction** guarded by an `RLock`: authorize, measure, fuse, classify, revoke, persist, broadcast, return.
+
+### The authority tuple
+
+Every protected request is evaluated as a five-dimensional claim:
+
+```text
+Request  R = <agent_id, task_id, operation, resource, decision_time>
+Lease    L = <holder,   task,    operation, scope,    expiry, status>
+
+ALLOW(R) iff there exists L such that:
+  R.agent_id  = L.holder
+  R.task_id   = L.task
+  R.operation = L.operation
+  R.resource  is covered by L.scope
+  L.status    = ACTIVE
+  R.time      < L.expiry
+```
+
+This binding prevents an agent from borrowing authority across tasks, operation classes, resources, or time. A provider credential may exist in the control plane; it does not by itself authorize an agent action.
+
+### One request through the entire system
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Untrusted Agent
+    participant E as Protected Engine
+    participant R as SecurityRuntime
+    participant M as Reference Monitor
+    participant C as Lease Store
+    participant V as Evidence Mapper
+    participant D as D-S Fusion
+    participant P as Policy Engine
+    participant X as Revocation Controller
+    participant F as Audit + Telemetry
+    participant O as External Provider
+
+    A->>E: request(agent, task, operation, resource)
+    E->>R: evaluate(...)
+    Note over R: Acquire serialized decision lock
+    R->>M: authorize exact request
+    M->>C: query leases for agent + task
+    C-->>M: candidate capability leases
+    M-->>R: ALLOW or DENY + reason + event
+    R->>V: map event using sensitivity, velocity, decay, canary
+    V-->>R: evidence mass m2 + telemetry
+    R->>D: combine prior m1 with m2
+    D-->>R: updated trust mass + conflict K
+    R->>P: classify posture with history and hysteresis
+    P-->>R: NORMAL / RESTRICTED / CRITICAL
+    R->>X: apply graded revocation or recovery
+    X->>C: mutate lease lifecycle state
+    R->>F: persist event, trust, transition, revocation
+    F-->>A: live explainability projection
+    alt authorization is ALLOW
+        R-->>E: ALLOW + posture + evidence
+        E->>O: dispatch provider request
+        O-->>E: provider response
+        E-->>A: governed result
+    else authorization is DENY
+        R-->>E: DENY + reason + posture
+        E-->>A: blocked without protected dispatch
+    end
+    Note over R: Release decision lock
+```
+
+The current decision updates trust on **both** branches. An allowed action contributes bounded positive evidence; a denied action contributes adverse evidence. This means the runtime learns from the request stream without allowing the trust model to override the capability gate.
+
+### Adaptive posture state machine
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> NORMAL: task admitted with bounded leases
+
+    NORMAL --> NORMAL: compliant operation
+    NORMAL --> NORMAL: first non-severe violation\nblocked + observed
+    NORMAL --> RESTRICTED: repeated violation or\nrestriction threshold crossed
+    NORMAL --> CRITICAL: severe violation or\ncritical threshold / canary
+
+    RESTRICTED --> RESTRICTED: insufficient recovery streak
+    RESTRICTED --> RESTRICTED: violation resets probation
+    RESTRICTED --> NORMAL: required compliant streak\nand recovery criteria met
+    RESTRICTED --> CRITICAL: critical evidence accumulated
+
+    CRITICAL --> CRITICAL: fail-closed for later requests
+```
+
+| Posture | Lease semantics | Dispatch semantics | Recovery semantics |
+| --- | --- | --- | --- |
+| `NORMAL` | Preserve active task-scoped leases | Exact matches may dispatch | No recovery needed |
+| `RESTRICTED` | Revoke seven high-risk operation classes | Remaining low-risk exact matches may continue | Unbroken compliant probation can restore eligible authority |
+| `CRITICAL` | Revoke all task authority | Later requests fail closed | No automatic recovery in the evaluated runtime path |
+
+### Component contracts
+
+| Component | Consumes | Produces | Fails safely by |
+| --- | --- | --- | --- |
+| **Task analyzer** | Human task brief and configured model/fallback | Capability proposal | Producing a proposal, not direct provider authority |
+| **Capability manager/store** | Approved agent-task-operation-scope bindings | Lifecycle-managed leases | Treating absent, expired, revoked, or suspended leases as unusable |
+| **Reference monitor** | Request tuple + current lease set | Decision, denial reason, security event | Initializing to deny and requiring an exact active match |
+| **Dynamic evidence mapper** | Authorization event + runtime context | Bounded mass function + sensitivity/velocity/canary telemetry | Keeping uncertainty explicit and capping evidence mass |
+| **D-S engine** | Prior trust mass + new evidence | Fused mass + conflict coefficient `K` | Rejecting invalid mass functions and surfacing total conflict |
+| **Policy engine** | Trust state, `K`, history, violation severity | Proposed posture + human-readable reason | Applying thresholds, first-strike hysteresis, and no silent downgrade |
+| **Revocation controller** | Agent, task, policy decision | Revoked/restored leases + isolation request | Removing authority before requesting optional containment |
+| **Audit sink** | Event, trust snapshot, transition, revocation | SQLite/JSONL forensic projection | Remaining outside the authorization grant decision |
+| **Protected engine** | Runtime result + provider operation | Governed external call or local denial | Dispatching only when the runtime result is `ALLOW` |
+
+### State ownership and restart semantics
+
+```mermaid
+flowchart LR
+    classDef live fill:#052e2b,stroke:#2dd4bf,color:#fff,stroke-width:2px
+    classDef durable fill:#2b2410,stroke:#fbbf24,color:#fff,stroke-width:2px
+    classDef external fill:#1f2937,stroke:#94a3b8,color:#fff,stroke-width:2px
+
+    subgraph PROCESS[FASTAPI BACKEND PROCESS]
+      LEASES[(Live capability leases)]:::live
+      TRUST[(Trust masses per agent-task)]:::live
+      POSTURE[(Current security posture)]:::live
+      LOCK[Serialized evaluation lock]:::live
+    end
+
+    subgraph DURABLE[DURABLE FORENSIC PROJECTION]
+      SQLITE[(SQLite events and snapshots)]:::durable
+      JSONL[(Hash-chained JSONL)]:::durable
+      HTML[(Generated reports)]:::durable
+    end
+
+    subgraph OUTSIDE[EXTERNAL SYSTEMS]
+      PROVIDERS[GitHub · Drive · HTTP]:::external
+      OPTIONAL[Optional Docker isolation manager]:::external
+    end
+
+    PROCESS -->|project history| DURABLE
+    PROCESS -->|ALLOW-gated calls| PROVIDERS
+    PROCESS -.->|isolation request when injected| OPTIONAL
+    DURABLE -.->|not replayed into live authority on restart| PROCESS
+```
+
+Live leases, trust masses, and postures are process-resident dictionaries. SQLite and JSONL are historical projections, not an authority-recovery database. A backend restart therefore returns to an empty lease set and vacuous trust rather than silently restoring old privileges.
+
+### Enforcement invariants
+
+1. **Default deny:** no matching active lease means no authorization.
+2. **Task non-transferability:** authority issued for task `A` cannot satisfy a request from task `B`.
+3. **Pre-dispatch mediation:** supported engines consult the runtime before contacting their provider.
+4. **Evidence cannot grant authority:** trust influences posture and revocation; it cannot manufacture a missing capability.
+5. **Critical fail-closed:** once a task is `CRITICAL`, subsequent evaluations remain terminated and isolation is requested.
+6. **Atomic policy feedback:** authorization, evidence fusion, policy selection, and revocation execute inside one runtime critical section.
+7. **Explainable transitions:** policy actions carry a reason and are projected to audit and live telemetry.
+
+> **Decision-time safety invariant:** a supported provider request is dispatched only after the runtime returns `ALLOW` for an active lease matching its agent, task, operation, resource, status, and expiry.
+
+The accompanying paper proves this property under the complete-mediation assumption. The [security boundaries](#research-position-and-boundaries) section identifies the application-layer routes, identity assumptions, restart behavior, and optional isolation boundary that constrain the guarantee.
 
 ---
 
@@ -313,10 +511,11 @@ docs/paper/                Research manuscript
 Recommended reading order:
 
 1. [Research paper](docs/paper/AEGIS-AI_IJIES_Paper.pdf) - problem, model, theorem, evaluation, audit findings, and future work.
-2. [`research_audit/01_AEGIS_AI_MASTER_TECHNICAL_DOSSIER.md`](research_audit/01_AEGIS_AI_MASTER_TECHNICAL_DOSSIER.md) - implementation-grounded system dossier.
-3. [`research_audit/03_MATHEMATICAL_MODELS_AND_ALGORITHMS.md`](research_audit/03_MATHEMATICAL_MODELS_AND_ALGORITHMS.md) - belief masses, fusion, conflict, thresholds, and policy algorithms.
-4. [`research_audit/05_EXPERIMENTS_RESULTS_AND_VALIDATION.md`](research_audit/05_EXPERIMENTS_RESULTS_AND_VALIDATION.md) - datasets, provenance, experiment validity, and benchmark protocol.
-5. [`research_audit/PHASE_2_DISCREPANCY_RESOLUTION_AND_GROUND_TRUTH.md`](research_audit/PHASE_2_DISCREPANCY_RESOLUTION_AND_GROUND_TRUTH.md) - commit-pinned corrections and empirical ground truth.
+2. [`docs/ADAPTIVE_OS_SPECIFICATION.md`](docs/ADAPTIVE_OS_SPECIFICATION.md) - adaptive OS security model, dynamic evidence formulation, posture logic, and reviewer scenarios.
+3. [`research_audit/01_AEGIS_AI_MASTER_TECHNICAL_DOSSIER.md`](research_audit/01_AEGIS_AI_MASTER_TECHNICAL_DOSSIER.md) - implementation-grounded system dossier.
+4. [`research_audit/03_MATHEMATICAL_MODELS_AND_ALGORITHMS.md`](research_audit/03_MATHEMATICAL_MODELS_AND_ALGORITHMS.md) - belief masses, fusion, conflict, thresholds, and policy algorithms.
+5. [`research_audit/05_EXPERIMENTS_RESULTS_AND_VALIDATION.md`](research_audit/05_EXPERIMENTS_RESULTS_AND_VALIDATION.md) - datasets, provenance, experiment validity, and benchmark protocol.
+6. [`research_audit/PHASE_2_DISCREPANCY_RESOLUTION_AND_GROUND_TRUTH.md`](research_audit/PHASE_2_DISCREPANCY_RESOLUTION_AND_GROUND_TRUTH.md) - commit-pinned corrections and empirical ground truth.
 
 ---
 
@@ -341,7 +540,7 @@ AEGIS-AI/
 |-- results/metrics/         # Raw and summarized evaluation artifacts
 |-- tests/                   # Security-core and integration validation
 |-- research_audit/          # Evidence-backed architecture and research dossier
-|-- docs/paper/              # AEGIS-AI research manuscript
+|-- docs/                    # Adaptive OS specification and research manuscript
 `-- scripts/                 # Local development and validation helpers
 ```
 
